@@ -62,3 +62,7 @@ Desde «Pasear» o Campus, se pueden explorar cuatro ubicaciones y conocer doce 
 RESONANCIA cuenta con 20 intereses románticos adultos (diez chicos y diez chicas). Riven Ashford, Malik Evernight, Mireya Nocturne, Aurielle Lark, Hyun Seo, Renzo Vesper, Zaria Lunaris y Celestia Rowan se eligen durante la investigación inicial y tienen escenas personales, confesiones, finales y epílogos propios, además del recorrido de 148 capítulos y recuerdos fotográficos personalizados. Los ocho personajes tienen texto sin doblaje propio; las grabaciones comunes y las de las doce rutas originales no se modifican.
 
 El selector romántico del primer encuentro utiliza tarjetas con retratos, nombres, descripciones y navegación por teclado. La historia muestra los puntos de afinidad y los efectos de las decisiones sin alterar las reglas de progresión.
+
+## Citas y álbum de recuerdos
+
+Cada una de las 20 rutas ofrece dos citas opcionales gratuitas, 40 en total, desbloqueadas en los capítulos 6 y 19. Cada cita tiene dos respuestas escritas, un efecto persistente de afinidad/confianza y un recuerdo compuesto con la apariencia del avatar. Las citas no se pueden repetir para acumular puntos. El álbum permite filtrar por personaje y por recuerdos desbloqueados.

@@ -94,3 +94,13 @@ const customChecks=vm.runInContext(`(()=>{
 })()`,ctx);
 assert.equal(customChecks.hair,"#a458da");assert.equal(customChecks.memory,"#10c2ef");assert.equal(customChecks.social,1);assert.equal(customChecks.npcs,12);assert.equal(customChecks.rejected,3);
 console.log("OK: color libre, NPC y encuentros persistentes con validación.");
+
+const dateChecks=vm.runInContext(`(()=>{
+ const m2={id:"date_noah_0",route:"noah",name:base.name,look:2,outfit:19,hair:"#8a44ff"};
+ const payload=SaveSystem.pack({...base,campus:{...base.campus,dates:{date_noah_0:0,date_leyar_1:1}}},[],[m2]);
+ const restored=SaveSystem.parse(JSON.stringify(payload));
+ let rejected=0;
+ for(const bad of [{foo:0},{date_noah_0:2}])try{SaveSystem.pack({...base,campus:{...base.campus,dates:bad}},[],[])}catch{rejected++}
+ return {dates:restored.state.campus.dates.date_leyar_1,memory:restored.memories[0].id,rejected,legacy:SaveSystem.pack(base,[],[]).state.campus.dates};
+})()`,ctx);
+assert.equal(dateChecks.dates,1);assert.equal(dateChecks.memory,"date_noah_0");assert.equal(dateChecks.rejected,2);assert.equal(Object.keys(dateChecks.legacy).length,0);console.log("OK: citas, álbum y validación compatible.");

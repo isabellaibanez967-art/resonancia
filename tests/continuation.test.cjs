@@ -55,6 +55,8 @@ for(const id of NEW_TEXT_ROUTES){
  assert.equal(PERSONAL_ARCS[id].length,6);assert.equal(FUTURE_ROUTE_BEATS[id].length,10);assert.equal(NEW_SEMESTER_LINES[id].length,6);for(const ch of [24,27,34,39,44,47]){const sc=STORY["s_"+id+"_"+ch+"a"];assert.equal(sc.speaker,id);assert.ok(!sc.audio);}
  for(let ch=4;ch<48;ch++){const key=(ch<24?"x_":"s_")+id+"_"+ch;assert.ok(STORY[key]&&STORY[key+"a"]);}
 }
+assert.equal(Object.keys(DATING_EVENTS).length,40);
+for(const id of Object.keys(ROUTES)){const dates=Object.values(DATING_EVENTS).filter(e=>e.route===id);assert.equal(dates.length,2);for(const d of dates){assert.equal(MOMENTS[d.id].route,id);assert.equal(MOMENTS[d.id].kind,"composition");assert.equal(d.options.length,2)}}
 assert.ok(STORY.decision_voice.audio);
 assert.equal(STORY.decision_voice.next,"decision");
 for(const [key,s] of Object.entries(STORY)){

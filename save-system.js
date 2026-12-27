@@ -31,7 +31,8 @@ const SaveSystem = (() => {
     ensure(object(c.social??{}));
     const allowed=SOCIAL_NPCS.flatMap(n=>n.episodes.map((e,i)=>n.id+"_"+i));
     for(const [k,v] of Object.entries(c.social??{})){ensure(allowed.includes(k)&&int(v,0,1));social[k]=v}
-    return {credits,reputation,visited,exams,quests,objects,used,gifts,social};
+    const dates={};ensure(object(c.dates??{}));for(const [key,value] of Object.entries(c.dates??{})){ensure(own(DATING_EVENTS,key)&&int(value,0,1));dates[key]=value}
+    return {credits,reputation,visited,exams,quests,objects,used,gifts,social,dates};
   }
   function state(s){
     if(s===null)return null;
