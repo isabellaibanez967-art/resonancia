@@ -55,4 +55,10 @@ El vestidor ofrece once apariencias originales, veinte conjuntos, veinticuatro c
 
 ## Vida social
 
-Desde «Pasear» o Campus, se pueden explorar cuatro ubicaciones y conocer doce nuevos estudiantes adultos. Hay 24 encuentros opcionales escritos, con dos respuestas por encuentro, amistades, recompensas únicas y registro de las conversaciones. No sustituyen ni bloquean las doce rutas románticas; los encuentros y los colores personalizados se guardan localmente y se incluyen en las copias JSON. Los personajes nuevos tienen diálogos escritos sin doblaje ni retratos individuales.
+Desde «Pasear» o Campus, se pueden explorar cuatro ubicaciones y conocer doce nuevos estudiantes adultos. Hay 24 encuentros opcionales escritos, con dos respuestas por encuentro, amistades, recompensas únicas y registro de las conversaciones. No sustituyen ni bloquean las veinte rutas románticas; los encuentros y los colores personalizados se guardan localmente y se incluyen en las copias JSON. Los personajes nuevos tienen diálogos escritos sin doblaje ni retratos individuales.
+
+## Ocho nuevas rutas románticas
+
+RESONANCIA cuenta con 20 intereses románticos adultos (diez chicos y diez chicas). Riven Ashford, Malik Evernight, Mireya Nocturne, Aurielle Lark, Hyun Seo, Renzo Vesper, Zaria Lunaris y Celestia Rowan se eligen durante la investigación inicial y tienen escenas personales, confesiones, finales y epílogos propios, además del recorrido de 148 capítulos y recuerdos fotográficos personalizados. Los ocho personajes tienen texto sin doblaje propio; las grabaciones comunes y las de las doce rutas originales no se modifican.
+
+El selector romántico del primer encuentro utiliza tarjetas con retratos, nombres, descripciones y navegación por teclado. La historia muestra los puntos de afinidad y los efectos de las decisiones sin alterar las reglas de progresión.

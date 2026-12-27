@@ -4,7 +4,7 @@ const db=new Map();const context=vm.createContext({console,crypto:require('node:
 for(const f of files)vm.runInContext(fs.readFileSync(path.resolve(__dirname,'..',f),'utf8'),context,{filename:f});
 context.assert=assert;
 vm.runInContext(`
-assert.equal(TOTAL_CHAPTERS,148);assert.equal(CONTINUATION.length,100);assert.equal(Object.keys(ROUTES).length,12);
+assert.equal(TOTAL_CHAPTERS,148);assert.equal(CONTINUATION.length,100);assert.equal(Object.keys(ROUTES).length,20);
 assert.equal(Object.keys(FUTURE_AUDIO).length,100);assert.equal(EXAMS.length,14);assert.equal(QUESTS.length,17);assert.equal(TOTAL_ENDINGS,Object.keys(ENDINGS).length);
 assert.equal(new Set(CONTINUATION.map(r=>r[0])).size,100);
 assert.equal(new Set(CONTINUATION.map(r=>r[4])).size,100);
@@ -42,8 +42,18 @@ for(const id of Object.keys(ROUTES)){
    const s=STORY[n];if(s.audio)voiceFound=true;
    if(s.choices)break;n=s.next;
   }
-  assert.ok(voiceFound,id+" capítulo "+(ch+1)+" sin voz antes de decidir");
+  if(!NEW_TEXT_ROUTES.has(id))assert.ok(voiceFound,id+" capítulo "+(ch+1)+" sin voz antes de decidir");
  }
+}
+for(const id of NEW_TEXT_ROUTES){
+ assert.ok(STORY.night.choices.some(c=>c.flag===id));
+ assert.ok(STORY[id+"_meet"]&&STORY[id+"_voice"]&&!STORY[id+"_voice"].audio);
+ assert.ok(STORY[id+"_confession"]&&!STORY[id+"_confession"].audio);
+ assert.ok(ENDINGS["end_"+id]&&ENDINGS["future_"+id]);
+ assert.equal(MOMENTS[id+"_34"].kind,"composition");
+ assert.ok(CG_ROUTES[id]);
+ assert.equal(PERSONAL_ARCS[id].length,6);assert.equal(FUTURE_ROUTE_BEATS[id].length,10);assert.equal(NEW_SEMESTER_LINES[id].length,6);for(const ch of [24,27,34,39,44,47]){const sc=STORY["s_"+id+"_"+ch+"a"];assert.equal(sc.speaker,id);assert.ok(!sc.audio);}
+ for(let ch=4;ch<48;ch++){const key=(ch<24?"x_":"s_")+id+"_"+ch;assert.ok(STORY[key]&&STORY[key+"a"]);}
 }
 assert.ok(STORY.decision_voice.audio);
 assert.equal(STORY.decision_voice.next,"decision");
@@ -52,5 +62,5 @@ for(const [key,s] of Object.entries(STORY)){
  for(const c of s.choices||[])assert.notEqual(c.next,"decision");
 }
 console.log("OK: los 148 capítulos tienen voz, también las 12 rutas desde el capítulo 5.");
-console.log("OK: 148 capítulos; 12 rutas × 3 recorridos completos; 14 exámenes; 17 investigaciones; "+TOTAL_ENDINGS+" finales; guardados compatibles.");
+console.log("OK: 148 capítulos; 20 rutas × 3 recorridos completos; 14 exámenes; 17 investigaciones; "+TOTAL_ENDINGS+" finales; guardados compatibles.");
 `,context);
