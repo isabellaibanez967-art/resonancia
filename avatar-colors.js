@@ -63,7 +63,7 @@ function loadPhoto(path){
  return photoCache.get(path);
 }
 function makeCanvas(w,h=w){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
-function cropPhoto(im,cell,grid,rows=grid){const w=im.width/grid,h=im.height/rows,c=makeCanvas(Math.round(w),Math.round(h));c.getContext("2d").drawImage(im,cell%grid*w,Math.floor(cell/grid)*h,w,h,0,0,c.width,c.height);return c}
+function cropPhoto(im,cell,grid,rows=grid){const w=im.width/grid,h=im.height/rows,c=makeCanvas(Math.round(w),Math.round(h));const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(im,cell%grid*w,Math.floor(cell/grid)*h,w,h,0,0,c.width,c.height);return c}
 function hairTint(canvas,look,full,hair){
  const rgb=hairInfo(hair).rgb;if(!rgb)return canvas;
  const w=canvas.width,h=canvas.height,ctx=canvas.getContext("2d"),mask=makeCanvas(w,h),mc=mask.getContext("2d");
@@ -85,14 +85,14 @@ function hairTint(canvas,look,full,hair){
  ctx.putImageData(pixels,0,0);return canvas;
 }
 async function avatarTile(look,outfit,hair="natural"){
- hair=hairOf(hair);if(look>=4){const im=await loadPhoto("assets/real/avatar-style-"+look+".jpg");const full=hairTint(cropPhoto(im,outfit,4,5),look,true,hair);if(outfit>=4)return full;const w=Math.round(full.width*.46),h=Math.round(full.height*.46),c=makeCanvas(w,h);c.getContext("2d").drawImage(full,(full.width-w)/2,0,w,h,0,0,w,h);return c}const full=outfit>=4,im=await loadPhoto("assets/real/"+(full?"closet":"avatar")+look+".jpg");
+ hair=hairOf(hair);if(look>=4){const im=await loadPhoto("assets/real/avatar-style-"+look+".jpg");const full=hairTint(cropPhoto(im,outfit,4,5),look,true,hair);if(outfit>=4)return full;const w=Math.round(full.width*.68),h=Math.round(full.height*.68),c=makeCanvas(w,h);const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(full,(full.width-w)/2,0,w,h,0,0,w,h);return c}const full=outfit>=4,im=await loadPhoto("assets/real/"+(full?"closet":"avatar")+look+".jpg");
  return hairTint(cropPhoto(im,full?outfit-4:outfit,full?4:2),look,full,hair);
 }
 function avatarURL(look,outfit,hair){
  const key=[look,outfit,hair].join(":");
  if(!coloredCache.has(key)){
   if(coloredCache.size>=72)coloredCache.delete(coloredCache.keys().next().value);
-  const p=avatarTile(look,outfit,hair).then(c=>c.toDataURL("image/jpeg",.92));
+  const p=avatarTile(look,outfit,hair).then(c=>c.toDataURL("image/png"));
   coloredCache.set(key,p);p.catch(()=>coloredCache.delete(key));
  }
  return coloredCache.get(key);
