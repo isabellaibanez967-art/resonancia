@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const files=['story.js','routes.js','newroutes.js','expansion.js','semester.js','wardrobe.js','campus.js','voice-scenes.js','continuation-data.js','continuation.js','continuation-campus.js','continuation-voices.js','save-system.js'];
+const files=['story.js','routes.js','newroutes.js','expansion.js','semester.js','wardrobe.js','campus.js','voice-scenes.js','early-voices.js','continuation-data.js','continuation.js','continuation-campus.js','continuation-voices.js','save-system.js'];
 const db=new Map();const context=vm.createContext({console,crypto:require('node:crypto').webcrypto,TextEncoder,localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}});
 for(const f of files)vm.runInContext(fs.readFileSync(path.resolve(__dirname,'..',f),'utf8'),context,{filename:f});
 context.assert=assert;
@@ -32,5 +32,25 @@ for(const [id,r] of Object.entries(ROUTES)){
  const packed=SaveSystem.pack(state,["future_"+id],[]);assert.equal(SaveSystem.parse(JSON.stringify(packed)).state.node,state.node);
 }
 for(const x of CHECKPOINTS){if(x.exam!==undefined)assert.ok(EXAMS[x.exam].ch<=x.at);else assert.ok(QUESTS.find(q=>q.id===x.quest).ch<=x.at)}
+assert.equal(EARLY_VOICES.length,93);
+assert.equal(new Set(Object.values(STORY).filter(s=>s.audio).map(s=>s.chapter)).size,148);
+for(const id of Object.keys(ROUTES)){
+ for(let ch=4;ch<148;ch++){
+  const key=(ch<24?"x_":ch<48?"s_":"z_")+id+"_"+ch;
+  // A recording is reached before any branching decision in this chapter.
+  let n=key,voiceFound=false;for(let i=0;i<5&&STORY[n]?.chapter===ch;i++){
+   const s=STORY[n];if(s.audio)voiceFound=true;
+   if(s.choices)break;n=s.next;
+  }
+  assert.ok(voiceFound,id+" capítulo "+(ch+1)+" sin voz antes de decidir");
+ }
+}
+assert.ok(STORY.decision_voice.audio);
+assert.equal(STORY.decision_voice.next,"decision");
+for(const [key,s] of Object.entries(STORY)){
+ if(s.next==="decision"&&key!=="decision_voice")assert.fail("No pasa por voz del capítulo 4: "+key);
+ for(const c of s.choices||[])assert.notEqual(c.next,"decision");
+}
+console.log("OK: los 148 capítulos tienen voz, también las 12 rutas desde el capítulo 5.");
 console.log("OK: 148 capítulos; 12 rutas × 3 recorridos completos; 14 exámenes; 17 investigaciones; "+TOTAL_ENDINGS+" finales; guardados compatibles.");
 `,context);

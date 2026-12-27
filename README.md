@@ -16,6 +16,7 @@ El sitio se publica como aplicación estática en GitHub Pages. No necesita cuen
 | save-system.js | Formato de guardado, validación, importación y exportación |
 | story.js / routes.js / newroutes.js | Historia inicial y rutas |
 | expansion.js / semester.js | Capítulos y decisiones |
+| early-voices.js | Intervenciones adicionales de los capítulos iniciales y el segundo semestre |
 | voice-scenes.js | Intervenciones grabadas del segundo semestre; 36 clips nuevos para 204 escenas con diálogo idéntico |
 | continuation-data.js / continuation.js | Capítulos 49–148, ramificaciones, epílogos y recuerdos |
 | continuation-campus.js | Diez evaluaciones y diez investigaciones adicionales |
@@ -28,7 +29,7 @@ El guardado JSON completo tiene formato `resonancia-save`, versión 2 con una su
 
 ## Doblaje
 
-Hay 1.448 nodos con audio asociado, incluidos 1.200 nodos nuevos que comparten las 100 intervenciones originales de los capítulos 49–148 entre las doce rutas. Las 100 intervenciones están organizadas en 16 archivos MP3 por personaje. La narración, las respuestas y los momentos de vínculo no grabados se leen en pantalla.
+Los 148 capítulos tienen al menos una intervención grabada. Se añadieron 93 frases originales para los capítulos iniciales y el segundo semestre, con diálogos de vínculo diferenciados entre las doce rutas. Se aseguraron también los recorridos del capítulo 4 y las decisiones finales del 48. Los capítulos 49–148 conservan sus 100 intervenciones originales. La narración y los textos secundarios no grabados se leen en pantalla; no es un doblaje integral.
 
 ## Continuación
 
