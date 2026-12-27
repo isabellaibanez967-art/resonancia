@@ -27,7 +27,11 @@ const SaveSystem = (() => {
     const used=unique(c.used,k=>objects.includes(k),ids.length);
     const gifts=unique(c.gifts,k=>int(k,0,2),3);
     const visited=unique(c.visited,k=>int(k,0,TOTAL_CHAPTERS-1),TOTAL_CHAPTERS);
-    return {credits,reputation,visited,exams,quests,objects,used,gifts};
+    const social={};
+    ensure(object(c.social??{}));
+    const allowed=SOCIAL_NPCS.flatMap(n=>n.episodes.map((e,i)=>n.id+"_"+i));
+    for(const [k,v] of Object.entries(c.social??{})){ensure(allowed.includes(k)&&int(v,0,1));social[k]=v}
+    return {credits,reputation,visited,exams,quests,objects,used,gifts,social};
   }
   function state(s){
     if(s===null)return null;

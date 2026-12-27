@@ -59,13 +59,13 @@ const hairChecks=vm.runInContext(`(()=>{
  }
  return {palette:Object.keys(HAIR_COLORS).length,avatar:restored.state.hair,memory:restored.memories[0].hair,old:SaveSystem.pack(base,[],[m]).state.hair,oldMemory:SaveSystem.pack(base,[],[m]).memories[0].hair,rejected};
 })()`,ctx);
-assert.equal(hairChecks.palette,12);
+assert.equal(hairChecks.palette,24);
 assert.equal(hairChecks.avatar,"pink");
 assert.equal(hairChecks.memory,"blue");
 assert.equal(hairChecks.old,"natural");
 assert.equal(hairChecks.oldMemory,"natural");
 assert.equal(hairChecks.rejected,2);
-console.log("OK: 12 colores, recuerdos independientes, guardados antiguos y validación de color.");
+console.log("OK: 24 colores, recuerdos independientes, guardados antiguos y validación de color.");
 const wardrobeChecks=vm.runInContext(`(()=>{
  const store=new Map();
  const read=(k,f)=>store.get(k)??f, save=(k,v)=>store.set(k,v),notify=()=>{};
@@ -84,3 +84,13 @@ assert.equal(wardrobeChecks.photoHair,"purple");
 assert.equal(wardrobeChecks.usesComposite,true);
 assert.equal(wardrobeChecks.newStyle,true);
 console.log("OK: 11 apariencias, recursos y recuerdos compatibles con las nuevas variantes.");
+
+const customChecks=vm.runInContext(`(()=>{
+ const saved=SaveSystem.pack({...base,hair:"#A458DA",campus:{...base.campus,social:{mara_0:1,vera_1:0}}},[],[{...m,hair:"#10c2ef"}]);
+ const restored=SaveSystem.parse(JSON.stringify(saved));
+ let rejected=0;
+ for(const bad of [{...saved,state:{...saved.state,hair:"#123abc;"}},{...saved,state:{...saved.state,campus:{...saved.state.campus,social:{unknown:1}}}},{...saved,state:{...saved.state,campus:{...saved.state.campus,social:{mara_0:2}}}}])try{SaveSystem.parse(JSON.stringify(bad))}catch{rejected++}
+ return {hair:restored.state.hair,memory:restored.memories[0].hair,social:restored.state.campus.social.mara_0,npcs:SOCIAL_NPCS.length,rejected};
+})()`,ctx);
+assert.equal(customChecks.hair,"#a458da");assert.equal(customChecks.memory,"#10c2ef");assert.equal(customChecks.social,1);assert.equal(customChecks.npcs,12);assert.equal(customChecks.rejected,3);
+console.log("OK: color libre, NPC y encuentros persistentes con validación.");

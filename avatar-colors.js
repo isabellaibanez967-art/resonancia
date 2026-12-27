@@ -11,10 +11,24 @@ const HAIR_COLORS=Object.freeze({
  purple:{label:"Violeta",hex:"#9867d8",rgb:[139,86,204]},
  blue:{label:"Azul",hex:"#4d87dd",rgb:[48,105,201]},
  teal:{label:"Turquesa",hex:"#4ec4bf",rgb:[37,170,165]},
- green:{label:"Verde esmeralda",hex:"#4b9d72",rgb:[49,144,83]}
+ green:{label:"Verde esmeralda",hex:"#4b9d72",rgb:[49,144,83]},
+ espresso:{label:"Espresso",hex:"#34252a",rgb:[52,37,42]},
+ caramel:{label:"Caramelo",hex:"#b97b50",rgb:[185,123,80]},
+ platinum:{label:"Platino",hex:"#e9e3d2",rgb:[233,227,210]},
+ ash:{label:"Rubio ceniza",hex:"#a89b88",rgb:[168,155,136]},
+ copper:{label:"Cobre",hex:"#dc793d",rgb:[220,121,61]},
+ white:{label:"Blanco lunar",hex:"#f1f3f9",rgb:[241,243,249]},
+ coral:{label:"Coral",hex:"#fb927f",rgb:[251,146,127]},
+ rose:{label:"Rosa apagado",hex:"#b56584",rgb:[181,101,132]},
+ lilac:{label:"Lavanda",hex:"#c4a5eb",rgb:[196,165,235]},
+ midnight:{label:"Azul noche",hex:"#283b73",rgb:[40,59,115]},
+ ice:{label:"Azul hielo",hex:"#a0d7f4",rgb:[160,215,244]},
+ mint:{label:"Menta",hex:"#a0e4c5",rgb:[160,228,197]}
 });
-const validHair=v=>typeof v==="string"&&Object.hasOwn(HAIR_COLORS,v);
-const hairOf=v=>validHair(v)?v:"natural";
+const HAIR_GROUPS=[["Tonos naturales",["natural","black","espresso","brown","caramel","blonde","ash","platinum","silver","white","red","copper"]],["Tonos fantasía",["burgundy","pink","coral","rose","purple","lilac","blue","midnight","ice","teal","green","mint"]]];
+const validHair=v=>typeof v==="string"&&(Object.hasOwn(HAIR_COLORS,v)||/^#[0-9a-f]{6}$/i.test(v));
+const hairOf=v=>validHair(v)?v.toLowerCase():"natural";
+function hairInfo(v){const h=hairOf(v);return HAIR_COLORS[h]??{label:"Personalizado",hex:h,rgb:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}}
 // Coordinates are fractions of each photograph, restricted to the hair silhouette.
 // Separate masks for portrait and full-body catalogue photography.
 const HAIR_MASKS=[
@@ -51,7 +65,7 @@ function loadPhoto(path){
 function makeCanvas(w,h=w){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
 function cropPhoto(im,cell,grid,rows=grid){const w=im.width/grid,h=im.height/rows,c=makeCanvas(Math.round(w),Math.round(h));c.getContext("2d").drawImage(im,cell%grid*w,Math.floor(cell/grid)*h,w,h,0,0,c.width,c.height);return c}
 function hairTint(canvas,look,full,hair){
- const rgb=HAIR_COLORS[hair]?.rgb;if(!rgb)return canvas;
+ const rgb=hairInfo(hair).rgb;if(!rgb)return canvas;
  const w=canvas.width,h=canvas.height,ctx=canvas.getContext("2d"),mask=makeCanvas(w,h),mc=mask.getContext("2d");
  mc.fillStyle="#fff";mc.filter="blur("+Math.max(.7,w*.002)+"px)";
  for(const poly of HAIR_MASKS[look][full?1:0]){
@@ -86,7 +100,7 @@ function avatarURL(look,outfit,hair){
 function hydrateAvatarColors(root){
  for(const node of root.querySelectorAll("[data-avatar-hair]")){
   const {avatarLook,avatarOutfit,avatarHair}=node.dataset;
-  if(avatarHair==="natural"&&+avatarLook<4)continue;
-  avatarURL(+avatarLook,+avatarOutfit,avatarHair).then(url=>{if(node.isConnected){node.style.backgroundImage="url('"+url+"')";node.style.backgroundSize="100% 100%";node.style.backgroundPosition="center";node.dataset.recolored="true"}}).catch(()=>{if(node.isConnected)node.dataset.recolored="error"});
+  if(avatarHair==="natural"&&+avatarLook<4){node.style.cssText=avatarStyle(+avatarLook,+avatarOutfit);node.dataset.recolored="true";continue;}
+  avatarURL(+avatarLook,+avatarOutfit,avatarHair).then(url=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair){node.style.backgroundImage="url('"+url+"')";node.style.backgroundSize="100% 100%";node.style.backgroundPosition="center";node.dataset.recolored="true"}}).catch(()=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair)node.dataset.recolored="error"});
  }
 }

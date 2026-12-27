@@ -21,7 +21,7 @@ El sitio se publica como aplicación estática en GitHub Pages. No necesita cuen
 | continuation-data.js / continuation.js | Capítulos 49–148, ramificaciones, epílogos y recuerdos |
 | continuation-campus.js | Diez evaluaciones y diez investigaciones adicionales |
 | continuation-voices.js | 100 intervenciones nuevas de 16 personajes, con tiempos de reproducción |
-| campus.js | Evaluaciones, investigaciones e inventario |
+| campus.js | Evaluaciones, investigaciones, inventario y encuentros sociales |
 | wardrobe.js | Avatares y colección |
 | privacidad.html / privacidad.js | Aviso de privacidad y eliminación local |
 
@@ -51,4 +51,8 @@ Si vas a revisar el proyecto, procurá evitar divulgar spoilers o vulnerabilidad
 
 ## Personalización fotográfica
 
-El vestidor ofrece once apariencias originales, veinte conjuntos y doce colores de cabello. Las variantes de color se dibujan localmente sobre las imágenes, mediante máscaras y Canvas; no se suben imágenes ni datos de los jugadores. Cada recuerdo guarda una copia de las opciones visuales elegidas cuando se desbloqueó. Los recuerdos de cita originales se mantienen con la apariencia original y uniforme; las combinaciones nuevas se montan como una composición fotográfica con el NPC. La descarga usa la misma apariencia guardada. Los archivos de partida anteriores sin color se interpretan como «Natural».
+El vestidor ofrece once apariencias originales, veinte conjuntos, veinticuatro colores de cabello y un selector libre con código hexadecimal. Las variantes de color se dibujan localmente sobre las imágenes, mediante máscaras y Canvas; no se suben imágenes ni datos de los jugadores. Cada recuerdo guarda una copia de las opciones visuales elegidas cuando se desbloqueó. Los recuerdos de cita originales se mantienen con la apariencia original y uniforme; las combinaciones nuevas se montan como una composición fotográfica con el NPC. La descarga usa la misma apariencia guardada. Los archivos de partida anteriores sin color se interpretan como «Natural».
+
+## Vida social
+
+Desde «Pasear» o Campus, se pueden explorar cuatro ubicaciones y conocer doce nuevos estudiantes adultos. Hay 24 encuentros opcionales escritos, con dos respuestas por encuentro, amistades, recompensas únicas y registro de las conversaciones. No sustituyen ni bloquean las doce rutas románticas; los encuentros y los colores personalizados se guardan localmente y se incluyen en las copias JSON. Los personajes nuevos tienen diálogos escritos sin doblaje ni retratos individuales.
