@@ -80,8 +80,9 @@ evelyn:[
 ["La caminata pendiente","Evelyn termina de archivar el informe y propone una caminata. «Te prometo que hoy no voy a medir las gotas de lluvia. A menos que vos quieras, claro».","La caminata"]]
 };
 const CHAPTER_NAMES=["La llegada","Cuatro llaves y dos secretos","La frecuencia perdida","El peso de una verdad",...EXP_CHAPTERS.map(x=>x[0])];
-const TOTAL_CHAPTERS=CHAPTER_NAMES.length;
+let TOTAL_CHAPTERS=CHAPTER_NAMES.length;
 const MOMENTS={};
+for(const r of NEW_ROUTES) PERSONAL_ARCS[r[0]]=r[11].map((text,i)=>[r[3],text,["Una tarde lejos del ruido","Nuestro instante","Una decisión compartida","Un recuerdo de la gala","Lo que todavía importa","Una despedida a la soledad"][i]]);
 const specialChapters=[6,9,12,15,18,21];
 const sceneContext=(ch,route)=>specialChapters.includes(ch)?PERSONAL_ARCS[route]?.[specialChapters.indexOf(ch)]:null;
 STORY.aftermath.next="expanded_start";

@@ -17,5 +17,5 @@ for(const [id,name,gender,title,hook,place,scene,context,choiceA,choiceB,choiceC
  STORY[id+"_confession"]={chapter:3,title:title,place,context:"Al caer la tarde, vuelve a encontrarte.",speaker:id,audio:id+"1.mp3",text:ROUTE_LINES[id][1],choices:[C("Quiero descubrir lo que sentimos, sin forzar nuestros tiempos.","end_"+id),C("Me importás, pero quiero que nuestra relación sea una amistad.","end_friend")]};
  ENDINGS["end_"+id]={name:endtitle,type:"Romance · "+name,text:endtext};
 }
-const TOTAL_ENDINGS=Object.keys(ENDINGS).length;
+let TOTAL_ENDINGS=Object.keys(ENDINGS).length;
 
