@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const files=['story.js','routes.js','newroutes.js','expansion.js','semester.js','wardrobe.js','campus.js','voice-scenes.js','early-voices.js','continuation-data.js','continuation.js','continuation-campus.js','continuation-voices.js','save-system.js'];
+const files=['story.js','routes.js','newroutes.js','expansion.js','semester.js','avatar-colors.js','wardrobe.js','campus.js','voice-scenes.js','early-voices.js','continuation-data.js','continuation.js','continuation-campus.js','continuation-voices.js','save-system.js'];
 const db=new Map();const context=vm.createContext({console,crypto:require('node:crypto').webcrypto,TextEncoder,localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}});
 for(const f of files)vm.runInContext(fs.readFileSync(path.resolve(__dirname,'..',f),'utf8'),context,{filename:f});
 context.assert=assert;

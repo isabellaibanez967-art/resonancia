@@ -1,7 +1,7 @@
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"..");
 const ctx=vm.createContext({console});
-const files=["story.js","routes.js","newroutes.js","expansion.js","semester.js","wardrobe.js","campus.js","save-system.js"];
+const files=["story.js","routes.js","newroutes.js","expansion.js","semester.js","avatar-colors.js","wardrobe.js","campus.js","save-system.js"];
 files.forEach(file=>vm.runInContext(fs.readFileSync(path.join(root,file),"utf8"),ctx,{filename:file}));
 const out=vm.runInContext(`
 let base={name:"Personaje de prueba",look:2,outfit:19,pillar:"Ánima",pronouns:"Ella",node:"s_elian_24a",steps:58,route:"elian",flags:{protect:true},log:[{speaker:"Elian",text:"Hola"}],trust:10,clues:12,risk:0,caution:1,elian:8,campus:{credits:130,reputation:2,visited:[0,1,2,3,4,5,24],exams:{"0":80},quests:{note:true},objects:["note"],used:["note"],gifts:[0]}};
@@ -48,3 +48,39 @@ ctx.TextEncoder=TextEncoder;
   assert.equal(result.modified,true);
   console.log("OK: SHA-256, archivo alterado rechazado y legado compatible.");
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Personalized hair survives import, export and independent memory snapshots.
+const hairChecks=vm.runInContext(`(()=>{
+ const saved=SaveSystem.pack({...base,hair:"pink"},[],[{...m,hair:"blue"}]);
+ const restored=SaveSystem.parse(JSON.stringify(saved));
+ let rejected=0;
+ for(const bad of [{...saved,state:{...saved.state,hair:"constructor"}},{...saved,memories:[{...m,hair:"<img>"}]}]){
+  try{SaveSystem.parse(JSON.stringify(bad))}catch{rejected++}
+ }
+ return {palette:Object.keys(HAIR_COLORS).length,avatar:restored.state.hair,memory:restored.memories[0].hair,old:SaveSystem.pack(base,[],[m]).state.hair,oldMemory:SaveSystem.pack(base,[],[m]).memories[0].hair,rejected};
+})()`,ctx);
+assert.equal(hairChecks.palette,12);
+assert.equal(hairChecks.avatar,"pink");
+assert.equal(hairChecks.memory,"blue");
+assert.equal(hairChecks.old,"natural");
+assert.equal(hairChecks.oldMemory,"natural");
+assert.equal(hairChecks.rejected,2);
+console.log("OK: 12 colores, recuerdos independientes, guardados antiguos y validación de color.");
+const wardrobeChecks=vm.runInContext(`(()=>{
+ const store=new Map();
+ const read=(k,f)=>store.get(k)??f, save=(k,v)=>store.set(k,v),notify=()=>{};
+ // Keep test variables local to utility; verify persisted snapshot through SaveSystem.
+ const memoryId=Object.keys(MOMENTS).find(k=>MOMENTS[k].route==="cael"&&MOMENTS[k].kind==="pair");
+ const meta=MOMENTS[memoryId];
+ const newMemory={id:memoryId,route:meta.route,name:"Luna",look:10,outfit:19,hair:"purple"};
+ const checked=SaveSystem.pack({...base,look:10,hair:"silver"},[],[newMemory]);
+ return {lookCount:LOOKS.length,masks:HAIR_MASKS.length,avatar:checked.state.look,photo:checked.memories[0].look,photoHair:checked.memories[0].hair,usesComposite:!originalPair(newMemory),newStyle:avatarStyle(10,19).includes("avatar-style-10.jpg")};
+})()`,ctx);
+assert.equal(wardrobeChecks.lookCount,11);
+assert.equal(wardrobeChecks.masks,11);
+assert.equal(wardrobeChecks.avatar,10);
+assert.equal(wardrobeChecks.photo,10);
+assert.equal(wardrobeChecks.photoHair,"purple");
+assert.equal(wardrobeChecks.usesComposite,true);
+assert.equal(wardrobeChecks.newStyle,true);
+console.log("OK: 11 apariencias, recursos y recuerdos compatibles con las nuevas variantes.");

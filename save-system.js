@@ -34,9 +34,9 @@ const SaveSystem = (() => {
     ensure(object(s)&&str(s.name,35)&&s.name.trim()&&
       (own(STORY,s.node)||own(ENDINGS,s.node))&&
       PILLARS.some(p=>p[0]===s.pillar)&&["Ella","Él","Elle","Otro"].includes(s.pronouns)&&
-      int(s.look??0,0,LOOKS.length-1)&&int(s.outfit??0,0,WARDROBE.length-1)&&
+      validHair(s.hair??"natural")&&int(s.look??0,0,LOOKS.length-1)&&int(s.outfit??0,0,WARDROBE.length-1)&&
       (s.route===null||s.route===undefined||own(ROUTES,s.route)));
-    const out={name:s.name.trim(),look:s.look??0,outfit:s.outfit??0,pillar:s.pillar,pronouns:s.pronouns,node:s.node,route:s.route??null,steps:score(s.steps,0,0,100000),flags:{},log:[]};
+    const out={name:s.name.trim(),look:s.look??0,outfit:s.outfit??0,hair:hairOf(s.hair),pillar:s.pillar,pronouns:s.pronouns,node:s.node,route:s.route??null,steps:score(s.steps,0,0,100000),flags:{},log:[]};
     ensure(out.steps!==null&&object(s.flags??{})&&Array.isArray(s.log??[])&&(s.log??[]).length<=5000);
     const knownFlags=["responsible","protect","leak","choose_romance","choose_secret","choose_independent"];
     for(const [k,v] of Object.entries(s.flags??{})){ensure(knownFlags.includes(k)&&typeof v==="boolean");out.flags[k]=v}
@@ -49,9 +49,9 @@ const SaveSystem = (() => {
   function memories(a){
     ensure(Array.isArray(a)&&a.length<=5000);
     return a.map(m=>{
-      ensure(object(m)&&own(MOMENTS,m.id)&&str(m.name,35)&&m.name.trim()&&int(m.look,0,LOOKS.length-1)&&int(m.outfit,0,WARDROBE.length-1));
+      ensure(object(m)&&own(MOMENTS,m.id)&&str(m.name,35)&&m.name.trim()&&int(m.look,0,LOOKS.length-1)&&int(m.outfit,0,WARDROBE.length-1)&&validHair(m.hair??"natural"));
       const meta=MOMENTS[m.id];ensure(m.route===meta.route&&own(ROUTES,m.route));
-      return {id:m.id,route:meta.route,title:meta.title,chapter:meta.chapter,name:m.name,look:m.look,outfit:m.outfit};
+      return {id:m.id,route:meta.route,title:meta.title,chapter:meta.chapter,name:m.name,look:m.look,outfit:m.outfit,hair:hairOf(m.hair)};
     });
   }
   function validate(key,value){

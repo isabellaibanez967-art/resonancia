@@ -48,3 +48,7 @@ El archivo prueba la compatibilidad con partidas existentes, los datos inválido
 
 Si vas a revisar el proyecto, procurá evitar divulgar spoilers o vulnerabilidades. Las sugerencias técnicas y problemas de seguridad se pueden comunicar a Isa en privado por Discord. Un repositorio público no supone autorización para reutilizar personajes, guion o recursos audiovisuales; consultá con Isa antes de reutilizar materiales.
 
+
+## Personalización fotográfica
+
+El vestidor ofrece once apariencias originales, veinte conjuntos y doce colores de cabello. Las variantes de color se dibujan localmente sobre las imágenes, mediante máscaras y Canvas; no se suben imágenes ni datos de los jugadores. Cada recuerdo guarda una copia de las opciones visuales elegidas cuando se desbloqueó. Los recuerdos de cita originales se mantienen con la apariencia original y uniforme; las combinaciones nuevas se montan como una composición fotográfica con el NPC. La descarga usa la misma apariencia guardada. Los archivos de partida anteriores sin color se interpretan como «Natural».
