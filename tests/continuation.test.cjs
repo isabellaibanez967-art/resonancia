@@ -1,0 +1,36 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const files=['story.js','routes.js','newroutes.js','expansion.js','semester.js','wardrobe.js','campus.js','voice-scenes.js','continuation-data.js','continuation.js','continuation-campus.js','continuation-voices.js','save-system.js'];
+const db=new Map();const context=vm.createContext({console,crypto:require('node:crypto').webcrypto,TextEncoder,localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}});
+for(const f of files)vm.runInContext(fs.readFileSync(path.resolve(__dirname,'..',f),'utf8'),context,{filename:f});
+context.assert=assert;
+vm.runInContext(`
+assert.equal(TOTAL_CHAPTERS,148);assert.equal(CONTINUATION.length,100);assert.equal(Object.keys(ROUTES).length,12);
+assert.equal(Object.keys(FUTURE_AUDIO).length,100);assert.equal(EXAMS.length,14);assert.equal(QUESTS.length,17);assert.equal(TOTAL_ENDINGS,Object.keys(ENDINGS).length);
+assert.equal(new Set(CONTINUATION.map(r=>r[0])).size,100);
+assert.equal(new Set(CONTINUATION.map(r=>r[4])).size,100);
+for(const [id,r] of Object.entries(ROUTES)){
+ for(let ch=48;ch<148;ch++){
+  const key="z_"+id+"_"+ch;
+  assert.equal(STORY[key].chapter,ch);assert.equal(STORY[key].next,key+"a");
+  const sc=STORY[key+"a"];assert.equal(sc.choices.length,3);assert.ok(PERSON[sc.speaker]);assert.ok(sc.audio&&sc.audioEnd>sc.audioStart);
+  for(const c of sc.choices){
+   assert.ok(STORY[c.next]);
+   let outcome=STORY[c.next];
+   assert.ok(STORY[outcome.next]||ENDINGS[outcome.next]||outcome.next==="future_romance_"+id);
+   if(c.memory)assert.equal(MOMENTS[c.memory].route,id);
+  }
+ }
+ for(let choiceIndex=0;choiceIndex<3;choiceIndex++){
+  let node="z_"+id+"_48",seen=new Set(),steps=0;
+  while(STORY[node]){
+   let sc=STORY[node];seen.add(sc.chapter);node=sc.choices?sc.choices[choiceIndex].next:sc.next;
+   assert.ok(++steps<500);
+  }
+  assert.equal(seen.size,100);assert.equal(node,["future_romance_"+id,"future_nexum","future_independent"][choiceIndex]);
+ }
+ const state={name:"Prueba",pillar:"Ánima",pronouns:"Elle",route:id,node:"z_"+id+"_147a",steps:500,flags:{},log:[],campus:{credits:200,reputation:30,visited:Array.from({length:148},(_,i)=>i),exams:Object.fromEntries(EXAMS.map((e,i)=>[i,100])),quests:Object.fromEntries(QUESTS.map(e=>[e.id,true])),objects:QUESTS.map(q=>q.id),used:QUESTS.map(q=>q.id),gifts:[]}};
+ const packed=SaveSystem.pack(state,["future_"+id],[]);assert.equal(SaveSystem.parse(JSON.stringify(packed)).state.node,state.node);
+}
+for(const x of CHECKPOINTS){if(x.exam!==undefined)assert.ok(EXAMS[x.exam].ch<=x.at);else assert.ok(QUESTS.find(q=>q.id===x.quest).ch<=x.at)}
+console.log("OK: 148 capítulos; 12 rutas × 3 recorridos completos; 14 exámenes; 17 investigaciones; "+TOTAL_ENDINGS+" finales; guardados compatibles.");
+`,context);

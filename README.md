@@ -17,6 +17,9 @@ El sitio se publica como aplicación estática en GitHub Pages. No necesita cuen
 | story.js / routes.js / newroutes.js | Historia inicial y rutas |
 | expansion.js / semester.js | Capítulos y decisiones |
 | voice-scenes.js | Intervenciones grabadas del segundo semestre; 36 clips nuevos para 204 escenas con diálogo idéntico |
+| continuation-data.js / continuation.js | Capítulos 49–148, ramificaciones, epílogos y recuerdos |
+| continuation-campus.js | Diez evaluaciones y diez investigaciones adicionales |
+| continuation-voices.js | 100 intervenciones nuevas de 16 personajes, con tiempos de reproducción |
 | campus.js | Evaluaciones, investigaciones e inventario |
 | wardrobe.js | Avatares y colección |
 | privacidad.html / privacidad.js | Aviso de privacidad y eliminación local |
@@ -25,7 +28,11 @@ El guardado JSON completo tiene formato `resonancia-save`, versión 2 con una su
 
 ## Doblaje
 
-Hay 248 escenas con audio asociado, incluidas las 204 escenas nuevas del segundo semestre. La narración y los diálogos restantes todavía se leen en pantalla. Las frases recurrentes reutilizan el mismo clip únicamente cuando el texto y el personaje coinciden.
+Hay 1.448 nodos con audio asociado, incluidos 1.200 nodos nuevos que comparten las 100 intervenciones originales de los capítulos 49–148 entre las doce rutas. Las 100 intervenciones están organizadas en 16 archivos MP3 por personaje. La narración, las respuestas y los momentos de vínculo no grabados se leen en pantalla.
+
+## Continuación
+
+Tras un final de los primeros 48 capítulos, usá «Continuar · Capítulo 49» con una ruta elegida. El nuevo arco presenta 100 capítulos, tres decisiones por capítulo, diez evaluaciones, diez investigaciones, recuerdos compuestos con el avatar y 14 epílogos adicionales. Los guardados previos conservan su progreso.
 
 ## Pruebas de guardados
 
@@ -33,8 +40,10 @@ Con Node.js instalado, ejecutá:
 
 ```sh
 node tests/save-system.test.cjs
+node tests/continuation.test.cjs
 ```
 
 El archivo prueba la compatibilidad con partidas existentes, los datos inválidos, la restauración, el aislamiento y la recuperación ante errores de escritura usando almacenamiento simulado.
 
 Si vas a revisar el proyecto, procurá evitar divulgar spoilers o vulnerabilidades. Las sugerencias técnicas y problemas de seguridad se pueden comunicar a Isa en privado por Discord. Un repositorio público no supone autorización para reutilizar personajes, guion o recursos audiovisuales; consultá con Isa antes de reutilizar materiales.
+
