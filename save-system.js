@@ -1,0 +1,89 @@
+/* RESONANCIA: versioned local save format, validation and transfer.
+ * No requests, accounts, or remote storage. This is integrity validation, not DRM.
+ */
+const SaveSystem = (() => {
+  "use strict";
+  const keys = Object.freeze({state:"adom.ecos.v1",endings:"adom.ecos.endings.v1",memories:"resonancia.memories.v2"});
+  const format="resonancia-save", version=1, maxBytes=2*1024*1024;
+  const own=(obj,key)=>typeof key==="string"&&Object.prototype.hasOwnProperty.call(obj,key);
+  const object=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+  const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+  const score=(v,def=0,min=-100000,max=100000)=>v===undefined?def:int(v,min,max)?v:null;
+  const str=(v,max)=>typeof v==="string"&&v.length<=max;
+  const fail=()=>{throw new Error("El archivo contiene datos incompatibles o dañados.")};
+  const ensure=(ok)=>{if(!ok)fail()};
+  const unique=(arr,test,max)=>{ensure(Array.isArray(arr)&&arr.length<=max&&arr.every(test));return [...new Set(arr)]};
+  function campus(c){
+    if(c===undefined)return undefined;
+    ensure(object(c));
+    const ids=QUESTS.map(q=>q.id);
+    const credits=score(c.credits,30,0,100000),reputation=score(c.reputation,0);
+    ensure(credits!==null&&reputation!==null);
+    const exams={},quests={};
+    ensure(object(c.exams)&&object(c.quests));
+    for(const [k,v] of Object.entries(c.exams)){ensure(/^(0|[1-9][0-9]*)$/.test(k)&&int(+k,0,EXAMS.length-1)&&int(v,0,100)&&v%20===0);exams[k]=v}
+    for(const [k,v] of Object.entries(c.quests)){ensure(ids.includes(k)&&v===true);quests[k]=true}
+    const objects=unique(c.objects,k=>ids.includes(k),ids.length);
+    const used=unique(c.used,k=>objects.includes(k),ids.length);
+    const gifts=unique(c.gifts,k=>int(k,0,2),3);
+    const visited=unique(c.visited,k=>int(k,0,TOTAL_CHAPTERS-1),TOTAL_CHAPTERS);
+    return {credits,reputation,visited,exams,quests,objects,used,gifts};
+  }
+  function state(s){
+    if(s===null)return null;
+    ensure(object(s)&&str(s.name,35)&&s.name.trim()&&
+      (own(STORY,s.node)||own(ENDINGS,s.node))&&
+      PILLARS.some(p=>p[0]===s.pillar)&&["Ella","Él","Elle","Otro"].includes(s.pronouns)&&
+      int(s.look??0,0,LOOKS.length-1)&&int(s.outfit??0,0,WARDROBE.length-1)&&
+      (s.route===null||s.route===undefined||own(ROUTES,s.route)));
+    const out={name:s.name.trim(),look:s.look??0,outfit:s.outfit??0,pillar:s.pillar,pronouns:s.pronouns,node:s.node,route:s.route??null,steps:score(s.steps,0,0,100000),flags:{},log:[]};
+    ensure(out.steps!==null&&object(s.flags??{})&&Array.isArray(s.log??[])&&(s.log??[]).length<=5000);
+    const knownFlags=["responsible","protect","leak","choose_romance","choose_secret","choose_independent"];
+    for(const [k,v] of Object.entries(s.flags??{})){ensure(knownFlags.includes(k)&&typeof v==="boolean");out.flags[k]=v}
+    for(const k of ["trust","clues","risk","caution",...Object.keys(ROUTES)]){const v=score(s[k]);ensure(v!==null);out[k]=v}
+    for(const e of s.log??[]){ensure(object(e)&&str(e.speaker,200)&&str(e.text,10000));out.log.push({speaker:e.speaker,text:e.text})}
+    const c=campus(s.campus);if(c!==undefined)out.campus=c;
+    return out;
+  }
+  function endings(a){return unique(a,k=>own(ENDINGS,k),Object.keys(ENDINGS).length)}
+  function memories(a){
+    ensure(Array.isArray(a)&&a.length<=5000);
+    return a.map(m=>{
+      ensure(object(m)&&own(MOMENTS,m.id)&&str(m.name,35)&&m.name.trim()&&int(m.look,0,LOOKS.length-1)&&int(m.outfit,0,WARDROBE.length-1));
+      const meta=MOMENTS[m.id];ensure(m.route===meta.route&&own(ROUTES,m.route));
+      return {id:m.id,route:meta.route,title:meta.title,chapter:meta.chapter,name:m.name,look:m.look,outfit:m.outfit};
+    });
+  }
+  function validate(key,value){
+    if(key===keys.state)return state(value);
+    if(key===keys.endings)return endings(value);
+    if(key===keys.memories)return memories(value);
+    fail();
+  }
+  function read(key,fallback,storage=localStorage){
+    try{const raw=storage.getItem(key);return {value:raw===null?fallback:validate(key,JSON.parse(raw)),ok:true};}
+    catch{return {value:fallback,ok:false};}
+  }
+  function write(key,value,storage=localStorage){
+    try{const data=JSON.stringify(validate(key,value));storage.setItem(key,data);return storage.getItem(key)===data;}catch{return false;}
+  }
+  function pack(s,e,m){return {format,version,exportedAt:new Date().toISOString(),state:state(s),endings:endings(e),memories:memories(m)}}
+  function parse(raw){
+    ensure(typeof raw==="string"&&raw.length<=maxBytes);
+    const x=JSON.parse(raw);
+    ensure(object(x)&&x.format===format&&x.version===version&&Object.hasOwn(x,"state")&&Object.hasOwn(x,"endings")&&Object.hasOwn(x,"memories"));
+    return {state:state(x.state),endings:endings(x.endings),memories:memories(x.memories)};
+  }
+  function replace(data,storage=localStorage){
+    const entries=[[keys.state,data.state],[keys.endings,data.endings],[keys.memories,data.memories]];
+    const prepared=entries.map(([key,value])=>[key,JSON.stringify(validate(key,value))]);
+    const previous=prepared.map(([key])=>[key,storage.getItem(key)]);
+    try{
+      for(const [key,value] of prepared){storage.setItem(key,value);if(storage.getItem(key)!==value)throw new Error("No se pudo guardar")}
+    }catch(e){
+      for(const [key,value] of previous){try{if(value===null)storage.removeItem(key);else storage.setItem(key,value)}catch{}}
+      throw new Error("No se pudo importar el archivo. Revisá el almacenamiento disponible y tu copia de seguridad.");
+    }
+  }
+  return Object.freeze({keys,maxBytes,read,write,pack,parse,replace,state,endings,memories});
+})();
