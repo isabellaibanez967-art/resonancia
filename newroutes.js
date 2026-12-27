@@ -8,9 +8,9 @@ for(const [id,name,gender,title,hook,place,intro,bond,line,end,endtext,arc] of N
 ROUTES[id]={name,gender,title,hook,first:id+"_meet",final:id+"_confession"};PERSON[id]={name,role:"Estudiante adulto · "+gender,desc:hook};
 STORY.night.choices.push(C(name+" — "+place+".",id+"_meet",{[id]:1},id));
 STORY[id+"_meet"]={chapter:2,title,place,context:"Una invitación personal.",portrait:id,text:intro,next:id+"_voice"};
-STORY[id+"_voice"]={chapter:2,title,place,speaker:id,context:"Una conversación sincera.",text:line,choices:[C("Escuchar y compartir lo que esperás de este vínculo.",id+"_bond",{[id]:2,trust:1}),C("Preguntar por el registro 082.",id+"_bond",{clues:2,[id]:1}),C("Mantener las distancias.",id+"_bond",{caution:1})]};
+STORY[id+"_voice"]={chapter:2,title,place,speaker:id,audio:id+"0.mp3",context:"Una conversación sincera.",text:line,choices:[C("Escuchar y compartir lo que esperás de este vínculo.",id+"_bond",{[id]:2,trust:1}),C("Preguntar por el registro 082.",id+"_bond",{clues:2,[id]:1}),C("Mantener las distancias.",id+"_bond",{caution:1})]};
 STORY[id+"_bond"]={chapter:3,title:"Un secreto compartido",place,portrait:id,context:"Una pista inesperada.",text:bond,choices:[C("Acompañar sin imponer una decisión.","decision",{[id]:2,trust:1,clues:1}),C("Contrastar las evidencias.","decision",{clues:3}),C("Resolverlo sin consultar a nadie.","decision",{risk:2})]};
-STORY[id+"_confession"]={chapter:23,title,place,speaker:id,context:"La elección es tuya.",text:line,choices:[C("Quiero construir algo contigo.","end_"+id),C("Prefiero que seamos amigos.","end_friend")]};
+STORY[id+"_confession"]={chapter:23,title,place,speaker:id,audio:id+"0.mp3",context:"La elección es tuya.",text:line,choices:[C("Quiero construir algo contigo.","end_"+id),C("Prefiero que seamos amigos.","end_friend")]};
 ENDINGS["end_"+id]={name:end,type:"Romance · "+name,text:endtext};
 }
 TOTAL_ENDINGS=Object.keys(ENDINGS).length;
