@@ -28,3 +28,23 @@ assert.equal(out.restored,true);
 assert.equal(out.rollback,true);
 assert.equal(out.unrelated,true);
 console.log("OK: guardados, validación, restauración, rollback y aislamiento.");
+
+// New integrity checks run in the same JS VM with standards-compatible Web Crypto.
+ctx.crypto=require("node:crypto").webcrypto;
+ctx.TextEncoder=TextEncoder;
+(async()=>{
+  const result=await vm.runInContext(`(async()=>{
+    const legacyCopy=SaveSystem.pack(base,["end_elian"],[m]);
+    const checkedCopy=await SaveSystem.packVerified(base,["end_elian"],[m]);
+    const round=await SaveSystem.parseVerified(JSON.stringify(checkedCopy));
+    const old=await SaveSystem.parseVerified(JSON.stringify(legacyCopy));
+    checkedCopy.payload.state.clues++;
+    let modified=false;
+    try{await SaveSystem.parseVerified(JSON.stringify(checkedCopy))}catch{modified=true}
+    return {valid:round.data.state.clues===12&&!round.legacy,old:old.legacy&&old.data.state.clues===12,modified};
+  })()`,ctx);
+  assert.equal(result.valid,true);
+  assert.equal(result.old,true);
+  assert.equal(result.modified,true);
+  console.log("OK: SHA-256, archivo alterado rechazado y legado compatible.");
+})().catch(e=>{console.error(e);process.exitCode=1});

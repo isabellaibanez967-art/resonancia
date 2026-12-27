@@ -74,6 +74,25 @@ const SaveSystem = (() => {
     ensure(object(x)&&x.format===format&&x.version===version&&Object.hasOwn(x,"state")&&Object.hasOwn(x,"endings")&&Object.hasOwn(x,"memories"));
     return {state:state(x.state),endings:endings(x.endings),memories:memories(x.memories)};
   }
+  // SHA-256 detects corruption, not malicious edits by somebody controlling the browser.
+  async function digest(value){
+    if(!globalThis.crypto?.subtle)throw new Error("El navegador no permite comprobar la integridad del archivo.");
+    const bytes=new TextEncoder().encode(JSON.stringify(value));
+    return Array.from(new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  async function packVerified(s,e,m){
+    const payload=pack(s,e,m);
+    return {format,version:2,payload,sha256:await digest(payload)};
+  }
+  async function parseVerified(raw){
+    ensure(typeof raw==="string"&&raw.length<=maxBytes);
+    const x=JSON.parse(raw);
+    ensure(object(x)&&x.format===format);
+    if(x.version===1)return {data:parse(raw),legacy:true};
+    ensure(x.version===2&&object(x.payload)&&typeof x.sha256==="string"&&/^[a-f0-9]{64}$/.test(x.sha256));
+    ensure(await digest(x.payload)===x.sha256);
+    return {data:parse(JSON.stringify(x.payload)),legacy:false};
+  }
   function replace(data,storage=localStorage){
     const entries=[[keys.state,data.state],[keys.endings,data.endings],[keys.memories,data.memories]];
     const prepared=entries.map(([key,value])=>[key,JSON.stringify(validate(key,value))]);
@@ -85,5 +104,5 @@ const SaveSystem = (() => {
       throw new Error("No se pudo importar el archivo. Revisá el almacenamiento disponible y tu copia de seguridad.");
     }
   }
-  return Object.freeze({keys,maxBytes,read,write,pack,parse,replace,state,endings,memories});
+  return Object.freeze({keys,maxBytes,read,write,pack,parse,packVerified,parseVerified,replace,state,endings,memories});
 })();

@@ -21,7 +21,7 @@ El sitio se publica como aplicación estática en GitHub Pages. No necesita cuen
 | wardrobe.js | Avatares y colección |
 | privacidad.html / privacidad.js | Aviso de privacidad y eliminación local |
 
-El guardado JSON completo tiene formato `resonancia-save`, versión 1. Se valida antes de restaurarse; no se comunica con servicios externos. El progreso local puede ser modificado por quien controla el navegador, por lo que los resultados del juego no son certificaciones ni datos confiables para concursos. No se incluyen credenciales en el código cliente.
+El guardado JSON completo tiene formato `resonancia-save`, versión 2 con una suma SHA-256 para comprobar daños accidentales. Se mantienen las importaciones de versión 1. El hash no es una firma ni un mecanismo contra trampas deliberadas. Se valida antes de restaurarse; no se comunica con servicios externos. El progreso local puede ser modificado por quien controla el navegador, por lo que los resultados del juego no son certificaciones ni datos confiables para concursos. No se incluyen credenciales en el código cliente. Las páginas aplican CSP mediante etiquetas meta: scripts del mismo origen, conexiones fetch/XHR bloqueadas, marcos, objetos y envíos de formularios deshabilitados. Se permite CSS inline para el diseño existente; no se permite JavaScript inline. No se afirma que CSP o el hash oculten recursos públicos.
 
 ## Pruebas de guardados
 
