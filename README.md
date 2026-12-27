@@ -1,6 +1,6 @@
 # RESONANCIA
 
-Novela visual de fantasía académica creada por Isa. Proyecto en desarrollo.
+Novela visual de fantasía académica creada por Isa, como proyecto fan independiente y no oficial inspirado en ADOM, de Reah. No representa oficialmente a ADOM ni a su creadora. Proyecto en desarrollo.
 
 - [Jugar a RESONANCIA](https://isabellaibanez967-art.github.io/resonancia/)
 - [Política de privacidad](https://isabellaibanez967-art.github.io/resonancia/privacidad.html)
