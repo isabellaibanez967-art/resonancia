@@ -53,3 +53,24 @@ for (const [id,clip] of Object.entries(SECOND_SEMESTER_VOICES)) {
   const scene=STORY["s_"+id+"_24a"];
   if(scene){scene.speaker=id;scene.text=clip.text;scene.audio=clip.audio;}
 }
+
+// Exact recurring spoken lines. Preserve the narrative lead-in in the scene context.
+// A single recording is reused only where the same character says the same words.
+const COMMON_SPOKEN_LINES = [
+  "¿Qué parte de esto te parece más importante?",
+  "Prefiero saber qué pensás antes de tomar una decisión.",
+  "No tenemos por qué estar de acuerdo en todo."
+];
+for (const scene of Object.values(STORY)) {
+  if(scene.audio || !scene.portrait || !Object.hasOwn(SECOND_SEMESTER_VOICES,scene.portrait) || typeof scene.text!=="string")continue;
+  const id=scene.portrait;
+  const prefix=ROUTES[id].name+" te espera después de la jornada. «";
+  if(!scene.text.startsWith(prefix)||!scene.text.endsWith("»"))continue;
+  const line=scene.text.slice(prefix.length,-1);
+  const i=COMMON_SPOKEN_LINES.indexOf(line);
+  if(i<0)continue;
+  scene.context=scene.context+" · "+ROUTES[id].name+" te espera después de la jornada.";
+  scene.speaker=id;
+  scene.text=line;
+  scene.audio=id+"_dialogue_"+(i+1)+".mp3";
+}
