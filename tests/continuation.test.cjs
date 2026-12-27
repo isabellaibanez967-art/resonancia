@@ -1,18 +1,18 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const files=['story.js','routes.js','newroutes.js','expansion.js','semester.js','avatar-colors.js','wardrobe.js','campus.js','voice-scenes.js','early-voices.js','continuation-data.js','continuation.js','continuation-campus.js','continuation-voices.js','save-system.js'];
+const files=['story.js','routes.js','newroutes.js','expansion.js','semester.js','avatar-colors.js','wardrobe.js','campus.js','voice-scenes.js','early-voices.js','continuation-data.js','continuation.js','continuation-campus.js','reading-mode.js','save-system.js'];
 const db=new Map();const context=vm.createContext({console,crypto:require('node:crypto').webcrypto,TextEncoder,localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}});
 for(const f of files)vm.runInContext(fs.readFileSync(path.resolve(__dirname,'..',f),'utf8'),context,{filename:f});
 context.assert=assert;
 vm.runInContext(`
 assert.equal(TOTAL_CHAPTERS,148);assert.equal(CONTINUATION.length,100);assert.equal(Object.keys(ROUTES).length,20);
-assert.equal(Object.keys(FUTURE_AUDIO).length,100);assert.equal(EXAMS.length,14);assert.equal(QUESTS.length,17);assert.equal(TOTAL_ENDINGS,Object.keys(ENDINGS).length);
+assert.equal(EXAMS.length,14);assert.equal(QUESTS.length,17);assert.equal(TOTAL_ENDINGS,Object.keys(ENDINGS).length);
 assert.equal(new Set(CONTINUATION.map(r=>r[0])).size,100);
 assert.equal(new Set(CONTINUATION.map(r=>r[4])).size,100);
 for(const [id,r] of Object.entries(ROUTES)){
  for(let ch=48;ch<148;ch++){
   const key="z_"+id+"_"+ch;
   assert.equal(STORY[key].chapter,ch);assert.equal(STORY[key].next,key+"a");
-  const sc=STORY[key+"a"];assert.equal(sc.choices.length,3);assert.ok(PERSON[sc.speaker]);assert.ok(sc.audio&&sc.audioEnd>sc.audioStart);
+  const sc=STORY[key+"a"];assert.equal(sc.choices.length,3);assert.ok(PERSON[sc.speaker]);assert.ok(typeof sc.text==='string'||typeof sc.text==='function');
   for(const c of sc.choices){
    assert.ok(STORY[c.next]);
    let outcome=STORY[c.next];
@@ -33,16 +33,17 @@ for(const [id,r] of Object.entries(ROUTES)){
 }
 for(const x of CHECKPOINTS){if(x.exam!==undefined)assert.ok(EXAMS[x.exam].ch<=x.at);else assert.ok(QUESTS.find(q=>q.id===x.quest).ch<=x.at)}
 assert.equal(EARLY_VOICES.length,93);
-assert.equal(new Set(Object.values(STORY).filter(s=>s.audio).map(s=>s.chapter)).size,148);
+assert.equal(new Set(Object.values(STORY).map(s=>s.chapter)).size,148);
+assert.ok(Object.values(STORY).every(s=>!('audio' in s)&&!('audioStart' in s)&&!('audioEnd' in s)));
 for(const id of Object.keys(ROUTES)){
  for(let ch=4;ch<148;ch++){
   const key=(ch<24?"x_":ch<48?"s_":"z_")+id+"_"+ch;
-  // A recording is reached before any branching decision in this chapter.
-  let n=key,voiceFound=false;for(let i=0;i<5&&STORY[n]?.chapter===ch;i++){
-   const s=STORY[n];if(s.audio)voiceFound=true;
+  // Written content remains available before any branching decision in this chapter.
+  let n=key,textFound=false;for(let i=0;i<5&&STORY[n]?.chapter===ch;i++){
+   const s=STORY[n];if((typeof s.text==='string'&&s.text.trim())||typeof s.text==='function')textFound=true;
    if(s.choices)break;n=s.next;
   }
-  if(!NEW_TEXT_ROUTES.has(id))assert.ok(voiceFound,id+" capítulo "+(ch+1)+" sin voz antes de decidir");
+  assert.ok(textFound,id+" capítulo "+(ch+1)+" sin texto antes de decidir");
  }
 }
 for(const id of NEW_TEXT_ROUTES){
@@ -57,12 +58,12 @@ for(const id of NEW_TEXT_ROUTES){
 }
 assert.equal(Object.keys(DATING_EVENTS).length,40);
 for(const id of Object.keys(ROUTES)){const dates=Object.values(DATING_EVENTS).filter(e=>e.route===id);assert.equal(dates.length,2);for(const d of dates){assert.equal(MOMENTS[d.id].route,id);assert.equal(MOMENTS[d.id].kind,"composition");assert.equal(d.options.length,2)}}
-assert.ok(STORY.decision_voice.audio);
+assert.ok(STORY.decision_voice.text&&!STORY.decision_voice.audio);
 assert.equal(STORY.decision_voice.next,"decision");
 for(const [key,s] of Object.entries(STORY)){
- if(s.next==="decision"&&key!=="decision_voice")assert.fail("No pasa por voz del capítulo 4: "+key);
+ if(s.next==="decision"&&key!=="decision_voice")assert.fail("No pasa por diálogo del capítulo 4: "+key);
  for(const c of s.choices||[])assert.notEqual(c.next,"decision");
 }
-console.log("OK: los 148 capítulos tienen voz, también las 12 rutas desde el capítulo 5.");
+console.log("OK: 148 capítulos con texto; ninguna escena contiene metadatos de audio.");
 console.log("OK: 148 capítulos; 20 rutas × 3 recorridos completos; 14 exámenes; 17 investigaciones; "+TOTAL_ENDINGS+" finales; guardados compatibles.");
 `,context);

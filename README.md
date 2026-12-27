@@ -17,19 +17,19 @@ El sitio se publica como aplicación estática en GitHub Pages. No necesita cuen
 | story.js / routes.js / newroutes.js | Historia inicial y rutas |
 | expansion.js / semester.js | Capítulos y decisiones |
 | early-voices.js | Intervenciones adicionales de los capítulos iniciales y el segundo semestre |
-| voice-scenes.js | Intervenciones grabadas del segundo semestre; 36 clips nuevos para 204 escenas con diálogo idéntico |
+| voice-scenes.js | Escenas y diálogos adicionales del segundo semestre, conservados como texto |
 | continuation-data.js / continuation.js | Capítulos 49–148, ramificaciones, epílogos y recuerdos |
 | continuation-campus.js | Diez evaluaciones y diez investigaciones adicionales |
-| continuation-voices.js | 100 intervenciones nuevas de 16 personajes, con tiempos de reproducción |
+| reading-mode.js | Elimina los metadatos de audio de todas las escenas; sin reproducción |
 | campus.js | Evaluaciones, investigaciones, inventario y encuentros sociales |
 | wardrobe.js | Avatares y colección |
 | privacidad.html / privacidad.js | Aviso de privacidad y eliminación local |
 
 El guardado JSON completo tiene formato `resonancia-save`, versión 2 con una suma SHA-256 para comprobar daños accidentales. Se mantienen las importaciones de versión 1. El hash no es una firma ni un mecanismo contra trampas deliberadas. Se valida antes de restaurarse; no se comunica con servicios externos. El progreso local puede ser modificado por quien controla el navegador, por lo que los resultados del juego no son certificaciones ni datos confiables para concursos. No se incluyen credenciales en el código cliente. Las páginas aplican CSP mediante etiquetas meta: scripts del mismo origen, conexiones fetch/XHR bloqueadas, marcos, objetos y envíos de formularios deshabilitados. Se permite CSS inline para el diseño existente; no se permite JavaScript inline. No se afirma que CSP o el hash oculten recursos públicos.
 
-## Doblaje
+## Edición de lectura
 
-Los 148 capítulos tienen al menos una intervención grabada. Se añadieron 93 frases originales para los capítulos iniciales y el segundo semestre, con diálogos de vínculo diferenciados entre las doce rutas. Se aseguraron también los recorridos del capítulo 4 y las decisiones finales del 48. Los capítulos 49–148 conservan sus 100 intervenciones originales. La narración y los textos secundarios no grabados se leen en pantalla; no es un doblaje integral.
+Toda la novela visual se lee en pantalla. Se mantienen los diálogos que antes acompañaban las grabaciones y sus identificadores para no romper los guardados. La aplicación no carga ni reproduce audio; las grabaciones originales se conservan como material de archivo en el repositorio, sin uso durante el juego. La política CSP bloquea recursos de audio y vídeo. Las preferencias de lectura permiten ajustar el tamaño del texto durante la visita.
 
 ## Continuación
 
@@ -59,7 +59,7 @@ Desde «Pasear» o Campus, se pueden explorar cuatro ubicaciones y conocer doce 
 
 ## Ocho nuevas rutas románticas
 
-RESONANCIA cuenta con 20 intereses románticos adultos (diez chicos y diez chicas). Riven Ashford, Malik Evernight, Mireya Nocturne, Aurielle Lark, Hyun Seo, Renzo Vesper, Zaria Lunaris y Celestia Rowan se eligen durante la investigación inicial y tienen escenas personales, confesiones, finales y epílogos propios, además del recorrido de 148 capítulos y recuerdos fotográficos personalizados. Los ocho personajes tienen texto sin doblaje propio; las grabaciones comunes y las de las doce rutas originales no se modifican.
+RESONANCIA cuenta con 20 intereses románticos adultos (diez chicos y diez chicas). Riven Ashford, Malik Evernight, Mireya Nocturne, Aurielle Lark, Hyun Seo, Renzo Vesper, Zaria Lunaris y Celestia Rowan se eligen durante la investigación inicial y tienen escenas personales, confesiones, finales y epílogos propios, además del recorrido de 148 capítulos y recuerdos fotográficos personalizados. Todos los diálogos de las veinte rutas se presentan por escrito.
 
 El selector romántico del primer encuentro utiliza tarjetas con retratos, nombres, descripciones y navegación por teclado. La historia muestra los puntos de afinidad y los efectos de las decisiones sin alterar las reglas de progresión.
 
