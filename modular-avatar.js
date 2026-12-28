@@ -10,7 +10,7 @@ function modularLabel(look){if(!isModularLook(look))return LOOKS[look];const {fa
 const modularLayers=new Map(),modularColorCache=new Map();
 function modularLayer(kind,cell,cols,rows){
  const key=kind+":"+cell;
- if(!modularLayers.has(key)){const src=MODULAR_ASSETS[kind];const task=loadPhoto(src).then(im=>{const c=cropPhoto(im,cell,cols,rows);if(kind!=="base"){const g=c.getContext("2d");g.clearRect(0,0,c.width,kind==="extraHair"?Math.ceil(c.height*.025):2);g.clearRect(0,0,2,c.height);g.clearRect(c.width-2,0,2,c.height);g.clearRect(0,c.height-2,c.width,2)}return c});modularLayers.set(key,task);task.catch(()=>modularLayers.delete(key));}
+ if(!modularLayers.has(key)){const src=MODULAR_ASSETS[kind];const task=loadPhoto(src).then(im=>{const c=cropPhoto(im,cell,cols,rows);if(kind!=="base"){const g=c.getContext("2d");g.clearRect(0,0,c.width,kind==="extraHair"?Math.ceil(c.height*(cell===14?.108:.025)):2);g.clearRect(0,0,2,c.height);g.clearRect(c.width-2,0,2,c.height);g.clearRect(0,c.height-2,c.width,2)}return c});modularLayers.set(key,task);task.catch(()=>modularLayers.delete(key));}
  return modularLayers.get(key);
 }
 function modularColorHair(canvas,hair){
@@ -22,8 +22,10 @@ function modularColorHair(canvas,hair){
   const lum=(.2126*p[i]+.7152*p[i+1]+.0722*p[i+2])/255;
   // Recolour the separated alpha layer, not a mask estimated from a photograph.
   // Shadows and bright strands retain contrast; fantasy pastels are not forced to black.
-  const value=Math.pow(lum,.68),shadow=.20+1.45*value,highlight=Math.max(0,lum-.58)*.42;
-  for(let k=0;k<3;k++)p[i+k]=Math.round(clamp(rgb[k]*shadow+255*highlight,0,255));
+  // Keep the darkest roots shaded and individual strands visible, even for pastel colours.
+  const value=Math.pow(lum,.88),shadow=.24+1.23*value;
+  const highlight=Math.pow(Math.max(0,(lum-.34)/.66),1.45)*.30;
+  for(let k=0;k<3;k++)p[i+k]=Math.round(clamp(rgb[k]*shadow*(1-highlight)+255*highlight,0,255));
  }
  ctx.putImageData(im,0,0);return out;
 }
@@ -42,13 +44,6 @@ function layerBounds(canvas){
  while(y0<y1&&rows[y0]<Math.max(2,w*.035))y0++;while(y1>y0&&rows[y1]<Math.max(2,w*.035))y1--;
  return [x0,y0,x1-x0+1,y1-y0+1];
 }
-const HAIR_LAYOUT=[
- [0,0,1,1],[0,0,1,1],[0,0,1,1],[0,0,1,1],[0,-.035,1,1],[0,-.025,1,1],[0,0,1,1],[0,-.02,1,1]
-];
-
-/* The base has a drawn uniform, not a bare torso. Trace its actual neck, then
-   dress it with a fitted collar. Do not stretch the garment to a flat strip. */
-const EXTRA_HAIR_LAYOUT=[[0,-.025,1,1],[0,-.025,1,1],[0,-.025,1,.98],[0,-.025,1,1],[0,-.025,1,1],[0,-.06,1,.94],[0,-.035,1,.98],[0,-.06,1,.94],[0,-.045,1,.96],[0,-.055,1,.97],[0,-.065,1,.94],[0,-.03,1,1],[0,-.06,1,.93],[0,-.06,1,.95],[0,-.06,1,.93],[0,-.055,1,.95],[0,-.025,1,1],[0,-.025,1,.99],[0,-.06,1,.94],[0,-.03,1,1],[0,-.045,1,.96],[0,-.07,1,.94],[0,-.02,1,1],[0,-.065,1,.94]];
 const ORIGINAL_OUTFIT_COUNT=20;
 const FACE_FIT=[
  {left:.408,right:.596,cut:.632,tip:.716,top:.610,width:.956},
@@ -111,6 +106,29 @@ function retainedFace(g,base,fit,N){
  g.bezierCurveTo(.455*N,(fit.tip-.030)*N,(fit.left+.009)*N,(fit.cut+.024)*N,fit.left*N,fit.cut*N);
  g.lineTo(0,fit.cut*N);g.closePath();g.clip();g.drawImage(base,0,0,N,N);g.restore();
 }
+/* Each hairstyle has its own face-opening landmark. Register that point
+   to the illustrated eye line, rather than blindly positioning the entire
+   tile. The crown and lengths are adjusted independently. */
+const HAIR_EYE_LINE=[.45,.45,.45,.45,.45,.52,.50,.48,.45,.45,.45,.45,.54,.53,.52,.45,.51,.57,.62,.59,.60,.56,.65,.45,.52,.52,.49,.55,.55,.61,.42,.46];
+const HAIR_WIDTH=[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1.03,1.12,1.04,1,1.01,1.06,1,1,1,1,1,1,1.04,1,1];
+const HAIR_SHIFT=[0,0,0,0,0,0,0,0,-.012,-.01,-.005,0,-.01,-.012,0,0,0,-.015,-.018,-.04,-.012,-.035,-.014,-.015,-.01,-.012,-.015,-.012,-.02,-.02,-.015,-.012];
+const LONG_HAIR=new Set([0,1,2,3,8,9,10,11,15,18]);
+function drawFittedHair(g,layer,face,style,N){
+ const w=layer.width,h=layer.height,anchor=HAIR_EYE_LINE[style]??.48;
+ const sx=HAIR_WIDTH[style]*(face===1||face===3?1.018:1);
+ const left=(.5-sx/2+HAIR_SHIFT[style])*N;
+ // Every base has eye centers close to the same y, but the two broader faces
+ // require a slightly higher registration. The source crown keeps its room.
+ const eye=[.394,.380,.381,.379][face]*N;
+ const top=(style===6||style===16?-.015:.006)*N;
+ const split=Math.round(anchor*h),topHeight=eye-top;
+ g.drawImage(layer,0,0,w,split,left,top,N*sx,topHeight);
+ // Avoid visibly chopped long locks by letting their ends reach the frame.
+ // Short-haired sideburns keep the original proportion below the eye.
+ const lower=LONG_HAIR.has(style)?(1.015*N-eye):((1-anchor)*1.01*N);
+ g.drawImage(layer,0,split,w,h-split,left,eye,N*sx,lower);
+}
+
 async function modularAvatarTile(look,outfit,hair){
  const {face,style}=modularParts(look),base=await modularLayer("base",face,2,2),hairLayer=await modularHairLayer(style,hair);
  const N=540,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
@@ -122,6 +140,6 @@ async function modularAvatarTile(look,outfit,hair){
   const width=fit.width*N,scale=width/cb[2],height=cb[3]*scale,top=(fit.top-(HIGH_COLLARS.has(+outfit)?.035:0))*N;
   g.drawImage(cloth,...cb,(N-width)/2,top,width,height);
  }
- const [x,y,w,h]=HAIR_LAYOUT[style]||EXTRA_HAIR_LAYOUT[style-8]||[0,0,1,1];g.drawImage(hairLayer,x*N,y*N,w*N,h*N);
+ drawFittedHair(g,hairLayer,face,style,N);
  return c;
 }
