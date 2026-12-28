@@ -1,11 +1,13 @@
 /* Personalización del protagonista. Las elecciones conservan el formato local de partida. */
 let avatarStudioTab="appearance",avatarStudioClothes="all";
-const STUDIO_GROUPS={all:WARDROBE.map((_,i)=>i),uniform:[0,6,7,12,15,16],casual:[1,2,4,5,8,9,10,11,17,18],gala:[3,13,14,19]};
+const STUDIO_UNIFORM=[0,6,7,12,15,16,20,21,39,40,45,53,57],STUDIO_GALA=[3,13,14,19,23,24,25,29,33,36,37,41,43,44,46,48,49,52,55,58,59];
+const STUDIO_GROUPS={all:WARDROBE.map((_,i)=>i),uniform:STUDIO_UNIFORM,casual:WARDROBE.map((_,i)=>i).filter(i=>!STUDIO_UNIFORM.includes(i)&&!STUDIO_GALA.includes(i)),gala:STUDIO_GALA};
+function studioPronouns(){return (screen==="setup"?draft.pronouns:state?.pronouns)||"Otro"}
 function studioCurrentName(){return (screen==="setup"?draft.name:state?.name)?.trim()||"Tu protagonista"}
 function studioButtonGroup(items,active,attr){return '<div class="studio-tabs" role="group" aria-label="Opciones">'+items.map(([id,label])=>'<button type="button" data-'+attr+'="'+id+'" aria-pressed="'+(active===id)+'" class="'+(active===id?'active':'')+'">'+label+'</button>').join("")+'</div>'}
 function studioCatalog(look,outfit,hair){
  const looks=LOOKS.slice(0,MODULAR_START).map((x,i)=>'<button class="catalog-button studio-look '+(look===i?"selected":"")+'" data-look="'+i+'" aria-pressed="'+(look===i)+'">'+avatarView(i,0,"",hair)+'<span>'+x+'</span>'+(look===i?'<i aria-hidden="true">✓</i>':'')+'</button>').join("");
- const items=(STUDIO_GROUPS[avatarStudioClothes]||STUDIO_GROUPS.all).map(i=>{const locked=screen==="wardrobe"&&!wallet().owned.includes(i);return '<button class="catalog-button studio-look '+(outfit===i?"selected":"")+'" data-outfit="'+i+'" aria-pressed="'+(outfit===i)+'" aria-label="'+WARDROBE[i]+(locked?" · bloqueado":"")+'">'+avatarView(look,i,"",hair)+'<span>'+WARDROBE[i]+'</span>'+(locked?'<i class="studio-lock">🔒</i>':outfit===i?'<i aria-hidden="true">✓</i>':'')+'</button>'}).join("");
+ const items=(STUDIO_GROUPS[avatarStudioClothes]||STUDIO_GROUPS.all).filter(i=>outfitForLook(i,look)&&outfitForPronouns(i,studioPronouns())).map(i=>{const locked=screen==="wardrobe"&&!wallet().owned.includes(i);return '<button class="catalog-button studio-look '+(outfit===i?"selected":"")+'" data-outfit="'+i+'" aria-pressed="'+(outfit===i)+'" aria-label="'+WARDROBE[i]+(locked?" · bloqueado":"")+'">'+avatarView(look,i,"",hair)+'<span>'+WARDROBE[i]+'</span>'+(locked?'<i class="studio-lock">🔒</i>':outfit===i?'<i aria-hidden="true">✓</i>':'')+'</button>'}).join("");
  return {looks,items};
 }
 function studioModularFaces(look,outfit,hair){
@@ -17,7 +19,7 @@ function studioModularFaces(look,outfit,hair){
 function studioModularHair(look,outfit,hair){
  if(!isModularLook(look))return '<section class="studio-panel modular-hair"><h3>Peinados intercambiables</h3><p class="muted">Disponible con el nuevo avatar ilustrado. Los avatares fotográficos anteriores siguen disponibles.</p><button class="btn primary small" data-mod-base="0">Activar avatar ilustrado</button></section>';
  const {face,style}=modularParts(look);
- return '<section class="studio-panel modular-hair"><h3>Elegí tu peinado</h3><p class="muted">Cambiá el estilo sin cambiar de rostro, color o vestuario.</p><div class="wardrobe-grid studio-catalog modular-hairs">'+MODULAR_HAIRS.map((label,i)=>'<button class="catalog-button studio-look '+(style===i?'selected':'')+'" data-mod-hair="'+i+'" aria-pressed="'+(style===i)+'">'+avatarView(modularLook(face,i),outfit,"",hair)+'<span>'+label+'</span>'+(style===i?'<i aria-hidden="true">✓</i>':'')+'</button>').join("")+'</div></section>';
+ return '<section class="studio-panel modular-hair"><h3>Elegí tu peinado</h3><p class="muted">Cambiá el estilo sin cambiar de rostro, color o vestuario.</p><div class="wardrobe-grid studio-catalog modular-hairs">'+MODULAR_HAIRS.map((label,i)=>!hairStyleForPronouns(i,studioPronouns())?"":'<button class="catalog-button studio-look '+(style===i?'selected':'')+'" data-mod-hair="'+i+'" aria-pressed="'+(style===i)+'">'+avatarView(modularLook(face,i),outfit,"",hair)+'<span>'+label+'</span>'+(style===i?'<i aria-hidden="true">✓</i>':'')+'</button>').join("")+'</div></section>';
 }
 function studioPalette(hair){
  const info=hairInfo(hair);
@@ -27,7 +29,7 @@ function studioControls(look,outfit,hair="natural"){
  hair=hairOf(hair);const info=hairInfo(hair),{looks,items}=studioCatalog(look,outfit,hair);
  const tabs=studioButtonGroup([["appearance","Apariencia"],["hair","Cabello"],["clothes","Vestuario"]],avatarStudioTab,"studio-tab");
  return '<div class="avatar-builder studio-builder"><aside class="avatar-preview studio-preview"><div class="studio-previewart">'+avatarView(look,outfit,"",hair)+'<button class="studio-enlarge" data-studio-action="preview" aria-label="Ampliar vista del avatar">⤢</button></div><div class="studio-profile"><span class="studio-kicker">TU PERSONAJE</span><h3 data-studio-name>'+safe(studioCurrentName())+'</h3><div class="studio-summary"><span>'+LOOKS[look]+'</span><span><i style="background:'+info.hex+'"></i><span data-hair-current>'+info.label+'</span></span><span>'+WARDROBE[outfit]+'</span></div><div class="studio-quick"><button class="btn ghost small" data-studio-action="random">Sorprenderme</button><button class="btn ghost small" data-studio-action="reset">Restablecer</button></div></div></aside><div class="studio-editor">'+tabs+
- (avatarStudioTab==="appearance"?'<section class="studio-panel">'+studioModularFaces(look,outfit,hair)+'<details class="studio-legacy" '+(!isModularLook(look)?'open':'')+'"><summary>Avatares fotográficos anteriores</summary><div class="wardrobe-grid studio-catalog">'+looks+'</div></details></section>':avatarStudioTab==="hair"?studioModularHair(look,outfit,hair)+studioPalette(hair):'<section class="studio-panel"><h3>Elegí tu conjunto</h3><p class="muted">'+(screen==="wardrobe"?"Tus conjuntos desbloqueados se pueden usar durante toda la historia.":"Tu primer conjunto es gratis.")+'</p>'+studioButtonGroup([["all","Todos"],["uniform","Académico"],["casual","Casual"],["gala","Gala"]],avatarStudioClothes,"studio-clothes")+'<div class="wardrobe-grid studio-catalog">'+items+'</div></section>')+
+ (avatarStudioTab==="appearance"?'<section class="studio-panel">'+studioModularFaces(look,outfit,hair)+'<details class="studio-legacy" '+(!isModularLook(look)?'open':'')+'"><summary>Avatares fotográficos anteriores</summary><div class="wardrobe-grid studio-catalog">'+looks+'</div></details></section>':avatarStudioTab==="hair"?studioModularHair(look,outfit,hair)+studioPalette(hair):'<section class="studio-panel"><h3>Elegí tu conjunto</h3><p class="muted">'+(screen==="wardrobe"?"Tus conjuntos desbloqueados se pueden usar durante toda la historia.":"Tu primer conjunto es gratis.")+' '+(studioPronouns()==="Ella"?"Selección femenina y compartida.":studioPronouns()==="Él"?"Selección masculina y compartida.":"Todos los estilos.")+(!isModularLook(look)?" Los nuevos conjuntos están disponibles con los avatares ilustrados.":"")+'</p>'+studioButtonGroup([["all","Todos"],["uniform","Académico"],["casual","Casual"],["gala","Gala"]],avatarStudioClothes,"studio-clothes")+'<div class="wardrobe-grid studio-catalog">'+items+'</div></section>')+
  '<div class="studio-bottom"><span>'+({appearance:"Elegí tu estilo y seguí con el cabello.",hair:"Tu color se guarda también en tus recuerdos.",clothes:"Tu personaje usará este conjunto en la historia."}[avatarStudioTab])+'</span><button class="btn primary small" data-studio-tab="'+({appearance:"hair",hair:"clothes",clothes:"appearance"}[avatarStudioTab])+'">'+({appearance:"Elegir cabello →",hair:"Elegir ropa →",clothes:"Volver a apariencia"}[avatarStudioTab])+'</button></div></div></div>';
 }
 function studioHandle(data){
@@ -40,12 +42,12 @@ function studioHandle(data){
  if(data.modBase!==undefined&&Number.isInteger(+data.modBase)&&+data.modBase>=0&&+data.modBase<MODULAR_FACES.length){
   const style=isModularLook(target.look)?modularParts(target.look).style:0;target.look=modularLook(+data.modBase,style);
  }
- if(data.modHair!==undefined&&isModularLook(target.look)&&Number.isInteger(+data.modHair)&&+data.modHair>=0&&+data.modHair<MODULAR_HAIRS.length){target.look=modularLook(modularParts(target.look).face,+data.modHair);}
+ if(data.modHair!==undefined&&isModularLook(target.look)&&Number.isInteger(+data.modHair)&&+data.modHair>=0&&+data.modHair<MODULAR_HAIRS.length&&hairStyleForPronouns(+data.modHair,target.pronouns)){target.look=modularLook(modularParts(target.look).face,+data.modHair);}
 
  if(data.studioAction==="random"){
-  const pool=screen==="wardrobe"?wallet().owned:WARDROBE.map((_,i)=>i);
+  const pool=(screen==="wardrobe"?wallet().owned:WARDROBE.map((_,i)=>i)).filter(i=>outfitForLook(i,target.look)&&outfitForPronouns(i,target.pronouns));
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  target.look=pick(LOOKS.map((_,i)=>i).filter(i=>i!==target.look&&(isModularLook(target.look)?isModularLook(i):i<MODULAR_START)));
+  target.look=pick(LOOKS.map((_,i)=>i).filter(i=>i!==target.look&&(isModularLook(target.look)?isModularLook(i)&&hairStyleForPronouns(modularParts(i).style,target.pronouns):i<MODULAR_START)));
   target.hair=pick(Object.keys(HAIR_COLORS));
   target.outfit=pick(pool.length?pool:[0]);
  }
