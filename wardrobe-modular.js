@@ -11,7 +11,76 @@ const avatarStyle=(look,outfit)=>typeof isModularLook==="function"&&isModularLoo
 const avatarView=(look,outfit,extra="",hair="natural")=>'<div class="photo-tile avatar-photo '+extra+((typeof isModularLook==="function"&&isModularLook(look))?" modular-avatar":"")+'" data-avatar-look="'+look+'" data-avatar-outfit="'+outfit+'" data-avatar-hair="'+hairOf(hair)+'" role="img" aria-label="'+LOOKS[look]+' · '+hairInfo(hair).label+' · '+WARDROBE[outfit]+'" style="'+avatarStyle(look,outfit)+'"></div>';
 const originalPair=m=>MOMENTS[m.id]?.kind==="pair"&&m.look<4&&m.outfit===0&&hairOf(m.hair)==="natural";
 const memoryLocation=place=> /Residencia|estudio|conferencias/i.test(place||"")?1:/Biblioteca|Archivo|Legado/i.test(place||"")?2:/Observatorio|Jardín|Laboratorio/i.test(place||"")?3:0;
-const memoryView=(m)=>{if(originalPair(m))return '<div class="photo-tile pair-photo" role="img" aria-label="Recuerdo de pareja" style="'+cgStyle("pair_"+m.route,m.look)+'"></div>';const [sheet,cell]=CG_ROUTES[m.route];return '<div class="memory-photo" '+(m.place?'style="padding:12px;gap:8px;background:linear-gradient(#15132655,#15132688),url(assets/real/loc-'+memoryLocation(m.place)+'.jpg) center/cover;border:1px solid #d9bd9166"':'')+'>'+avatarView(m.look,m.outfit,"",m.hair)+'<div class="photo-tile" role="img" aria-label="'+safe(PERSON[m.route].name)+'" style="'+(NEW_ART[m.route]?newArtStyle(m.route):cgStyle(sheet,cell))+'"></div></div>'};
+
+/* A common, locally rendered cinematic illustration is used by the album,
+   the reward popup and the downloadable keepsake. No player data leaves the device. */
+const memoryArtCache=new Map();
+let memoryArtPending=false,memoryArtObserver=null;
+function memoryNpcArt(id){
+ const special=NEW_ART[id]||(typeof FRIEND_ART!=="undefined"?FRIEND_ART[id]:null);
+ if(special)return special;
+ const tile=CG_ROUTES[id];if(!tile)throw Error("Recuerdo sin retrato");
+ return {src:"assets/real/"+tile[0]+".jpg",cell:tile[1],cols:2,rows:2};
+}
+function memoryNpcStyle(id){const a=memoryNpcArt(id);return "background-image:url("+a.src+");background-size:"+(a.cols*100)+"% "+(a.rows*100)+"%;background-position:"+(a.cols>1?a.cell%a.cols*100/(a.cols-1):50)+"% "+(a.rows>1?Math.floor(a.cell/a.cols)*100/(a.rows-1):50)+"%;background-repeat:no-repeat;"}
+function memoryPortrait(c){const size=800,out=makeCanvas(size),g=out.getContext("2d");const z=Math.max(size/c.width,size/c.height);
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(c,(size-c.width*z)/2,(size-c.height*z)/2,c.width*z,c.height*z);
+ // Feather the outer edges while preserving the face, hair, and costume.
+ g.globalCompositeOperation="destination-in";const side=g.createLinearGradient(0,0,size,0);
+ side.addColorStop(0,"#0000");side.addColorStop(.10,"#000");side.addColorStop(.88,"#000");side.addColorStop(1,"#0000");g.fillStyle=side;g.fillRect(0,0,size,size);
+ const vertical=g.createLinearGradient(0,0,0,size);vertical.addColorStop(0,"#0000");vertical.addColorStop(.045,"#000");vertical.addColorStop(.75,"#000");vertical.addColorStop(1,"#0000");g.fillStyle=vertical;g.fillRect(0,0,size,size);g.globalCompositeOperation="source-over";return out;
+}
+function memoryCover(g,im,w,h){const z=Math.max(w/im.width,h/im.height);g.drawImage(im,(w-im.width*z)/2,(h-im.height*z)/2,im.width*z,im.height*z)}
+async function composeMemory(m){
+ const w=1440,h=960,c=makeCanvas(w,h),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+ const art=memoryNpcArt(m.route),loc=memoryLocation(m.place||"Academia");
+ const [avatar,npc,backdrop,pair]=await Promise.all([
+  avatarTile(m.look,m.outfit,m.hair),loadPhoto(art.src),loadPhoto("assets/real/loc-"+loc+".jpg").catch(()=>null),
+  originalPair(m)?loadPhoto("assets/real/pair_"+m.route+".jpg").catch(()=>null):Promise.resolve(null)
+ ]);
+ g.fillStyle="#23192d";g.fillRect(0,0,w,h);
+ if(backdrop)memoryCover(g,backdrop,w,h);
+ const wash=g.createLinearGradient(0,0,w,h);wash.addColorStop(0,"rgba(42,26,66,.23)");wash.addColorStop(.55,"rgba(33,18,36,.08)");wash.addColorStop(1,"rgba(155,87,74,.22)");g.fillStyle=wash;g.fillRect(0,0,w,h);
+ if(pair){const p=cropPhoto(pair,m.look,2,2);g.save();g.beginPath();g.rect(0,0,w,830);g.clip();memoryCover(g,p,w,830);g.restore();}
+ else{
+  const right=cropPhoto(npc,art.cell,art.cols,art.rows);
+  // Compositions alternate so successive chapters do not always repeat the same framing.
+  const orientation=(m.title||"").split("").reduce((a,b)=>a+b.charCodeAt(0),0)%2;
+  const left=memoryPortrait(avatar),other=memoryPortrait(right);
+  const glow=g.createRadialGradient(w*.5,310,60,w*.5,310,620);glow.addColorStop(0,"rgba(255,218,170,.26)");glow.addColorStop(1,"rgba(255,218,170,0)");g.fillStyle=glow;g.fillRect(0,0,w,830);
+  g.save();g.globalAlpha=.98;g.drawImage(orientation?other:left,-38,4,845,845);g.drawImage(orientation?left:other,630,4,845,845);g.restore();
+ }
+ const shade=g.createLinearGradient(0,610,0,h);shade.addColorStop(0,"rgba(23,14,33,0)");shade.addColorStop(.60,"rgba(23,14,33,.91)");shade.addColorStop(1,"#171021");g.fillStyle=shade;g.fillRect(0,610,w,h-610);
+ // The shared palette and fine border unify the characters without changing their saved appearance.
+ g.strokeStyle="rgba(248,210,161,.76)";g.lineWidth=2;g.strokeRect(25,25,w-50,h-50);g.strokeStyle="rgba(248,210,161,.30)";g.strokeRect(33,33,w-66,h-66);
+ for(const [x,y] of [[52,52],[w-52,52],[52,h-52],[w-52,h-52]]){g.beginPath();g.moveTo(x,y-12);g.lineTo(x+6,y);g.lineTo(x,y+12);g.lineTo(x-6,y);g.closePath();g.fillStyle="#f7d9ab";g.fill();}
+ g.textAlign="center";g.fillStyle="#f9dcbb";g.font="24px Georgia";g.fillText(MOMENTS[m.id]?.kind==="friendship"?"RECUERDO DE AMISTAD":"RESONANCIA · RECUERDO",w/2,782,w-100);
+ g.fillStyle="#fff6eb";g.font="bold 43px Georgia";g.fillText(m.title,w/2,839,w-130);
+ g.fillStyle="#e8c8d0";g.font="28px Georgia";g.fillText(m.name+" · "+PERSON[m.route].name,w/2,889,w-110);
+ return c;
+}
+function memoryArt(m){
+ const key=JSON.stringify([m.id,m.name,m.look,m.outfit,hairOf(m.hair),m.place]);
+ if(!memoryArtCache.has(key)){
+  if(memoryArtCache.size>=20)memoryArtCache.delete(memoryArtCache.keys().next().value);
+  const task=composeMemory(m).then(c=>c.toDataURL("image/jpeg",.92));memoryArtCache.set(key,task);task.catch(()=>memoryArtCache.delete(key));
+ }return memoryArtCache.get(key);
+}
+function loadMemoryPreview(img){
+ if(img.dataset.artBusy)return;img.dataset.artBusy="true";
+ let m;try{m=JSON.parse(img.dataset.memoryArt)}catch{return}
+ memoryArt(m).then(url=>{if(img.isConnected){img.src=url;img.hidden=false;img.style.display="block";const placeholder=img.previousElementSibling;if(placeholder)placeholder.hidden=true;}}).catch(()=>{if(img.isConnected)img.dataset.artBusy="error";});
+}
+function scheduleMemoryArt(){
+ if(memoryArtPending)return;memoryArtPending=true;queueMicrotask(()=>{memoryArtPending=false;
+  if("IntersectionObserver" in window&&!memoryArtObserver)memoryArtObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){memoryArtObserver.unobserve(entry.target);loadMemoryPreview(entry.target)}},{rootMargin:"150px"});
+  for(const img of document.querySelectorAll("img[data-memory-art]:not([data-art-busy])")){if(memoryArtObserver)memoryArtObserver.observe(img);else loadMemoryPreview(img)}
+ });
+}
+const memoryView=m=>{
+ scheduleMemoryArt();const art=memoryNpcStyle(m.route),placeholder='<div class="memory-photo" style="margin:0;gap:0">'+avatarView(m.look,m.outfit,"",m.hair)+'<div class="photo-tile" role="img" aria-label="'+safe(PERSON[m.route].name)+'" style="'+art+'"></div></div>';
+ return '<div class="memory-cinematic" style="overflow:hidden;border-radius:12px;background:#251a30;border:1px solid #d9bd9166"><div>'+placeholder+'</div><img data-memory-art="'+safe(JSON.stringify(m))+'" alt="'+safe(m.title+" · "+m.name+" y "+PERSON[m.route].name)+'" style="display:none;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain" hidden></div>';
+};
 function getMemoryList(){return read(COLLECTION_KEY,[])}
 function unlockMemory(id,place){if(!MOMENTS[id]||!state)return;const meta=MOMENTS[id],list=getMemoryList(),m={id,route:meta.route,title:meta.title,chapter:meta.chapter,name:state.name,look:state.look??0,outfit:state.outfit??0,hair:hairOf(state.hair),...(typeof place==="string"?{place}: {})};
 if(!list.some(x=>x.id===m.id&&x.name===m.name&&x.look===m.look&&x.outfit===m.outfit&&hairOf(x.hair)===m.hair)){list.push(m);if(save(COLLECTION_KEY,list)){notify("Recuerdo desbloqueado: "+m.title);queueMemoryReveal(m)}else notify("No se pudo guardar el recuerdo. Revisá el almacenamiento del navegador.");} }
@@ -19,9 +88,8 @@ function avatarControls(look,outfit,hair="natural"){return studioControls(look,o
 function wardrobe(){if(!state||ENDINGS[state.node])return '<main class="page"><h1 class="heading">Vestidor</h1><p>Comenzá una partida para elegir tu avatar y vestuario.</p><button class="btn primary" data-act="new">Crear personaje</button></main>';return '<main class="page"><span class="eyebrow">Tu personaje</span><h1 class="heading">Vestidor de '+safe(state.name)+'</h1>'+avatarControls(state.look??0,state.outfit??0,state.hair)+'<button class="btn primary" data-act="back">Volver a la historia</button></main>'}
 let galleryRoute="all",galleryMode="unlocked",galleryPage=0;
 function gallery(){if(!state)return '<main class="page"><h1 class="heading">Álbum de recuerdos</h1><p>Comenzá tu historia para descubrir los personajes y ganar ilustraciones.</p><button class="btn primary" data-act="new">Comenzar historia</button></main>';const stored=getMemoryList(),list=stored.filter(m=>!state||m.name===state.name),unlockedIds=new Set(list.map(m=>m.id)),filtered=Object.entries(MOMENTS).filter(([id,m])=>(galleryRoute==="all"||m.route===galleryRoute)&&(hasMet(m.route)||unlockedIds.has(id))&&(galleryMode==="all"||unlockedIds.has(id))),pages=Math.max(1,Math.ceil(filtered.length/24));galleryPage=Math.min(galleryPage,pages-1);const entries=filtered.slice(galleryPage*24,galleryPage*24+24);
-return '<main class="page"><span class="eyebrow">Álbum personal</span><h1 class="heading">Recuerdos bajo la Cúpula</h1><p class="muted">Cada recuerdo conserva el nombre, cabello y ropa que elegiste al desbloquearlo. Se muestran los recuerdos de tu personaje actual.</p><div class="gallery-filter"><div class="heroactions"><button class="btn '+(galleryMode==="unlocked"?"primary":"ghost")+'" data-gallery-mode="unlocked" aria-pressed="'+(galleryMode==="unlocked")+'">Desbloqueados ('+list.length+')</button><button class="btn '+(galleryMode==="all"?"primary":"ghost")+'" data-gallery-mode="all" aria-pressed="'+(galleryMode==="all")+'">Todos</button></div><label class="field">Filtrar por personaje<select id="gallery-route"><option value="all">Todos los personajes</option>'+Object.entries({...ROUTES,seraphine:PERSON.seraphine}).filter(([id])=>hasMet(id)||list.some(m=>m.route===id)).map(([id,r])=>'<option value="'+id+'" '+(galleryRoute===id?"selected":"")+'>'+safe(r.name)+'</option>').join('')+'</select></label></div>'+(!entries.length?'<p class="panel">Todavía no hay recuerdos de esta selección. Avanzá en la historia o compartí una cita.</p>':'<div class="memory-grid">'+entries.map(([id,meta])=>{const matches=list.filter(m=>m.id===id);if(!matches.length)return '<article class="panel memory-locked"><div class="lock-symbol">✧</div><h3>Recuerdo sin descubrir</h3><p class="muted">'+safe(PERSON[meta.route].name)+'</p></article>';return matches.map(m=>'<article class="panel memory-card">'+memoryView(m)+'<h3>'+safe(m.title)+'</h3><p class="muted">'+safe(m.name)+' &amp; '+safe(PERSON[m.route].name)+'</p>'+(m.place?'<p class="muted">'+safe(m.place)+'</p>':'')+'<button class="btn ghost small" data-memory="'+stored.indexOf(m)+'">Descargar recuerdo</button></article>').join("")}).join("")+'</div>')+(pages>1?'<div class="heroactions"><button class="btn ghost" data-gallery-page="-1" '+(galleryPage===0?'disabled':'')+'>Anterior</button><span>Página '+(galleryPage+1)+' de '+pages+'</span><button class="btn ghost" data-gallery-page="1" '+(galleryPage===pages-1?'disabled':'')+'>Siguiente</button></div>':'')+'<div class="heroactions"><button class="btn primary" data-act="back">Volver</button></div></main>'}
-async function downloadMemory(index){const m=getMemoryList()[index];if(!m||!CG_ROUTES[m.route])return;try{if(originalPair(m)){const im=await new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src="assets/real/pair_"+m.route+".jpg"});const canvas=document.createElement("canvas");canvas.width=im.width/2;canvas.height=im.height/2;canvas.getContext("2d").drawImage(im,m.look%2*canvas.width,Math.floor(m.look/2)*canvas.height,canvas.width,canvas.height,0,0,canvas.width,canvas.height);let a=document.createElement("a");a.download="Resonancia_"+m.route+"_cita.png";a.href=canvas.toDataURL("image/png");a.click();return}const [sheet,cell]=CG_ROUTES[m.route],loadImg=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src});const [left,right,backdrop]=await Promise.all([avatarTile(m.look,m.outfit,m.hair),loadImg(NEW_ART[m.route]?.src||"assets/real/"+sheet+".jpg"),m.place?loadImg("assets/real/loc-"+memoryLocation(m.place)+".jpg").catch(()=>null):Promise.resolve(null)]);const canvas=document.createElement("canvas");canvas.width=1440;canvas.height=880;const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle="#100e1d";ctx.fillRect(0,0,1440,880);if(backdrop){ctx.drawImage(backdrop,0,0,1440,880);ctx.fillStyle="#100e1da8";ctx.fillRect(0,0,1440,880);}function tile(im,n,x,grid=2,rows=grid){let w=im.width/grid,h=im.height/rows;const side=Math.min(w,h),sx=n%grid*w+(w-side)/2,sy=Math.floor(n/grid)*h+(h-side)/2;ctx.drawImage(im,sx,sy,side,side,x+(backdrop?24:0),backdrop?45:25,backdrop?642:690,backdrop?642:690)}tile(left,0,25,1);const newArt=NEW_ART[m.route];tile(right,newArt?newArt.cell:cell,725,newArt?newArt.cols:2,newArt?newArt.rows:2);ctx.strokeStyle="#d9bd91";ctx.lineWidth=3;ctx.strokeRect(25,25,1390,690);ctx.textAlign="center";ctx.fillStyle="#e9d2aa";ctx.font="34px Georgia";ctx.fillText(m.title,720,766,1370);ctx.fillStyle="#fff";ctx.font="24px Georgia";ctx.fillText(m.name+" · "+PERSON[m.route].name,720,809,1370);ctx.fillStyle="#b8a6c8";ctx.font="20px Georgia";ctx.fillText(m.place?m.place+" · RESONANCIA":"RESONANCIA",720,850,1370);const a=document.createElement("a");a.download="Resonancia_"+m.route+"_recuerdo.png";a.href=canvas.toDataURL("image/png");a.click()}catch(e){notify("No se pudo generar el recuerdo. Probá nuevamente.")}}
-
+return '<main class="page"><span class="eyebrow">Álbum personal</span><h1 class="heading">Recuerdos bajo la Cúpula</h1><p class="muted">Cada recuerdo conserva el nombre, cabello y ropa que elegiste al desbloquearlo. Se muestran los recuerdos de tu personaje actual.</p><div class="gallery-filter"><div class="heroactions"><button class="btn '+(galleryMode==="unlocked"?"primary":"ghost")+'" data-gallery-mode="unlocked" aria-pressed="'+(galleryMode==="unlocked")+'">Desbloqueados ('+list.length+')</button><button class="btn '+(galleryMode==="all"?"primary":"ghost")+'" data-gallery-mode="all" aria-pressed="'+(galleryMode==="all")+'">Todos</button></div><label class="field">Filtrar por personaje<select id="gallery-route"><option value="all">Todos los personajes</option>'+Object.entries(Object.fromEntries(Object.entries(PERSON).filter(([id])=>CG_ROUTES[id]))).filter(([id])=>hasMet(id)||list.some(m=>m.route===id)).map(([id,r])=>'<option value="'+id+'" '+(galleryRoute===id?"selected":"")+'>'+safe(r.name)+'</option>').join('')+'</select></label></div>'+(!entries.length?'<p class="panel">Todavía no hay recuerdos de esta selección. Avanzá en la historia o compartí una cita.</p>':'<div class="memory-grid">'+entries.map(([id,meta])=>{const matches=list.filter(m=>m.id===id);if(!matches.length)return '<article class="panel memory-locked"><div class="lock-symbol">✧</div><h3>Recuerdo sin descubrir</h3><p class="muted">'+safe(PERSON[meta.route].name)+'</p></article>';return matches.map(m=>'<article class="panel memory-card">'+memoryView(m)+'<h3>'+safe(m.title)+'</h3><p class="muted">'+safe(m.name)+' &amp; '+safe(PERSON[m.route].name)+'</p>'+(m.place?'<p class="muted">'+safe(m.place)+'</p>':'')+'<button class="btn ghost small" data-memory="'+stored.indexOf(m)+'">Descargar recuerdo</button></article>').join("")}).join("")+'</div>')+(pages>1?'<div class="heroactions"><button class="btn ghost" data-gallery-page="-1" '+(galleryPage===0?'disabled':'')+'>Anterior</button><span>Página '+(galleryPage+1)+' de '+pages+'</span><button class="btn ghost" data-gallery-page="1" '+(galleryPage===pages-1?'disabled':'')+'>Siguiente</button></div>':'')+'<div class="heroactions"><button class="btn primary" data-act="back">Volver</button></div></main>'}
+async function downloadMemory(index){const m=getMemoryList()[index];if(!m||!CG_ROUTES[m.route])return;try{const url=await memoryArt(m),a=document.createElement("a");a.download="Resonancia_"+m.route+"_recuerdo.jpg";a.href=url;a.click()}catch{notify("No se pudo generar el recuerdo. Probá nuevamente.")}}
 
 function registerChapterMemories(){
  for(let ch=0;ch<TOTAL_CHAPTERS;ch++){
