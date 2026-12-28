@@ -92,7 +92,7 @@ const SOCIAL_NPCS=[
 ];
 let socialPlace=0,socialActive=null,socialResponse=null;
 function socialLog(){trackCampus();return state.campus.social??(state.campus.social={})}
-function socialChapter(){return current()?.chapter??(state?.node?.startsWith("future_")?TOTAL_CHAPTERS-1:47)}
+function socialChapter(){return current()?.chapter??(state?.node?.startsWith("final200_")?TOTAL_CHAPTERS-1:state?.node?.startsWith("future_")?147:47)}
 function social(){
  if(!state)return '<main class="page"><h1 class="heading">Paseos por la academia</h1><p>Creá tu personaje para conocer a tus compañeros.</p><button class="btn primary" data-act="new">Crear personaje</button></main>';
  const seen=socialLog(),ch=socialChapter(),total=Object.keys(seen).length;
@@ -140,6 +140,7 @@ aurielle:[["Flores de papel",1,"Aurielle te ofrece papeles de colores. «Hoy no 
 zaria:[["El cielo fuera de clase",3,"Zaria cierra su cuaderno de observaciones. «Hoy vamos a mirar el cielo solo porque es bonito».","Elegir la estrella más brillante","¡Una gran elección! Sin mediciones, por una vez.","Preguntarle qué le maravilla","Los pequeños detalles que nadie espera encontrar."],["Una hipótesis absurda",1,"Zaria trae un tablero de pizarra. «Inventemos la teoría más absurda del mundo. Sin examen».","Escribir una teoría divertida","¡Eso merece una carcajada, no una nota!","Proponer un descanso del laboratorio","Perfecto. También quiero conocer a Zaria fuera de su trabajo."]],
 celestia:[["Una crónica inventada",2,"Celestia abre un cuaderno vacío. «Escribamos el título de nuestra propia aventura».","Inventar un título juntos","Ese título es mucho mejor que cualquiera de los del archivo.","Hablar de un libro importante","Me gusta conocer qué historias te acompañan."],["Café con historias",0,"Celestia llega con dos libros y una sonrisa. «Prometo que no voy a corregir ninguna coma mientras hablamos».","Compartir una anécdota divertida","¡Esa tendría que entrar en nuestra crónica!","Preguntarle por lo que quiere después de graduarse","Me gustaría conservar las historias que nadie escucha. Y poder descansar contigo."]]
 };
+for(const r of EXPANDED_ROUTES)DATE_STORIES[r[0]]=[["Una tarde juntos",r[5],r[8],"Compartir una tarde tranquila.","Me alegra compartir este momento contigo.","Proponer otro momento.","Claro, respetemos nuestro tiempo."]];
 const DATING_EVENTS={};
 for(const [route,episodes] of Object.entries(DATE_STORIES))episodes.forEach(([title,place,line,choiceA,replyA,choiceB,replyB],i)=>{
  const id="date_"+route+"_"+i,chapter=i===0?5:18;
