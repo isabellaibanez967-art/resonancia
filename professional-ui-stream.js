@@ -12,18 +12,27 @@ function proSplit(text,limit=620){
  if(cut<0)cut=sample.lastIndexOf(" ");if(cut<limit*.25)cut=limit;pages.push(rest.slice(0,cut));rest=rest.slice(cut)}
  if(rest.length)pages.push(rest);return pages;
 }
+function storyPages(parts,limit){
+ const pages=[];let page=[],size=0;
+ const flush=()=>{if(page.length){pages.push(page);page=[];size=0}};
+ for(const part of parts){
+  const chunks=proSplit(part.text,limit);
+  for(const chunk of chunks){if(!chunk.trim())continue;if(page.length&&size+chunk.length>limit)flush();page.push({kind:part.kind,text:chunk});size+=chunk.length;if(size>=limit)flush()}
+ }
+ flush();return pages.length?pages:[parts];
+}
 function proApply(){
  document.body.dataset.streamMode=String(proStream);document.body.dataset.readerTheme=proPrefs.theme;document.body.dataset.readerFocus=String(proPrefs.focus&&screen==="game");document.body.dataset.readerFeedback=String(proPrefs.feedback);
- proReader=null;if(screen!=="game"||!state||!current())return;
+ proReader=null;if(screen!=="game"||!state||!current()){for(const old of app.querySelectorAll(".social-dialog .speech,.date-dialog .speech,.outfit-encounters .speech")){const raw=old.textContent,box=document.createElement("div");box.className="speech story-speech";box.innerHTML=storySegmentMarkup(storySegments(raw,/[«“—]/.test(raw)?"":"npc"));old.replaceWith(box)}return;}
  const dialog=app.querySelector(".game .dialog"),speech=dialog?.querySelector(".speech");if(!dialog||!speech)return;
  const tools=document.createElement("div");tools.className="pro-reader-tools";tools.innerHTML='<button type="button" class="pro-iconbtn" data-pro="focus" aria-pressed="'+proPrefs.focus+'">'+(proPrefs.focus?"Mostrar escenario":"Modo lectura")+'</button><button type="button" class="pro-iconbtn" data-act="settings">Preferencias</button>';dialog.querySelector(".nameplate")?.append(tools);
  const key=state.name+"|"+state.node+"|"+state.steps;if(key!==proPageScene){proPageScene=key;proPageNumber=0}
  if(proPrefs.layout==="continuous"&&!proStream){speech.classList.remove("scroll");return}
- const pages=proSplit(speech.textContent,proStream?360:readingSize==="extra"?420:readingSize==="large"?510:620);if(pages.length<=1){speech.classList.remove("scroll");return}
- const choices=dialog.querySelector(".choices,.romance-picker,.continuation");const bar=document.createElement("div");bar.className="pro-pagebar";bar.innerHTML='<button class="btn ghost small" data-pro="page-prev" aria-label="Página anterior">← Anterior</button><span class="pro-pagecount" aria-live="polite"></span><button class="btn primary small" data-pro="page-next">Seguir leyendo →</button>';dialog.insertBefore(bar,choices||null);
+ const pages=storyPages(storySegments(sceneLine(current()),current().speaker),proStream?360:readingSize==="extra"?420:readingSize==="large"?510:620);if(pages.length<=1){speech.classList.remove("scroll");return}
+ const choices=dialog.querySelector(".story-choice-area,.continuation");const bar=document.createElement("div");bar.className="pro-pagebar";bar.innerHTML='<button class="btn ghost small" data-pro="page-prev" aria-label="Página anterior">← Anterior</button><span class="pro-pagecount" aria-live="polite"></span><button class="btn primary small" data-pro="page-next">Seguir leyendo →</button>';dialog.insertBefore(bar,choices||null);
  proReader={pages,speech,choices,bar};speech.classList.remove("scroll");proPageNumber=Math.max(0,Math.min(proPageNumber,pages.length-1));proDrawPage();
 }
-function proDrawPage(){if(!proReader)return;const {pages,speech,choices,bar}=proReader;const last=proPageNumber===pages.length-1;speech.textContent=pages[proPageNumber].trim();bar.querySelector(".pro-pagecount").textContent="Página "+(proPageNumber+1)+" de "+pages.length;bar.querySelector('[data-pro="page-prev"]').disabled=proPageNumber===0;bar.querySelector('[data-pro="page-next"]').hidden=last;if(choices)choices.hidden=!last;bar.classList.toggle("last",last)}
+function proDrawPage(){if(!proReader)return;const {pages,speech,choices,bar}=proReader;const last=proPageNumber===pages.length-1;speech.innerHTML=storySegmentMarkup(pages[proPageNumber]);bar.querySelector(".pro-pagecount").textContent="Página "+(proPageNumber+1)+" de "+pages.length;bar.querySelector('[data-pro="page-prev"]').disabled=proPageNumber===0;bar.querySelector('[data-pro="page-next"]').hidden=last;if(choices)choices.hidden=!last;bar.classList.toggle("last",last)}
 function proPage(delta){if(!proReader)return false;const old=proPageNumber;proPageNumber=Math.max(0,Math.min(proReader.pages.length-1,old+delta));if(old===proPageNumber)return false;proDrawPage();return true}
 function proOptions(key,items){return '<div class="pro-options" role="group" aria-label="'+(key==="layout"?"Formato de lectura":key==="theme"?"Tema de lectura":"Mostrar consecuencias")+'">'+items.map(([v,label])=>'<button class="btn '+(String(proPrefs[key])===v?"primary":"ghost")+'" data-pro-pref="'+key+'" data-pro-value="'+v+'" aria-pressed="'+(String(proPrefs[key])===v)+'">'+label+'</button>').join("")+'</div>'}
 function proSettingsMarkup(){return '<section class="panel pro-settings"><h2>Experiencia de lectura</h2><h3>Formato</h3>'+proOptions("layout",[["pages","Por páginas"],["continuous","Texto completo"]])+'<h3>Fondo y contraste</h3>'+proOptions("theme",[["light","Claro"],["sepia","Sepia"],["night","Nocturno"]])+'<h3>Consecuencias de las decisiones</h3>'+proOptions("feedback",[["true","Mostrar puntos"],["false","Mantener el misterio"]])+'<p class="muted">Usá la flecha derecha o la barra espaciadora para avanzar cuando no haya una decisión. Las preferencias se conservan en este navegador.</p></section>'}
