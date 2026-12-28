@@ -1,0 +1,44 @@
+/* Personalización del protagonista. Las elecciones conservan el formato local de partida. */
+let avatarStudioTab="appearance",avatarStudioClothes="all";
+const STUDIO_GROUPS={all:WARDROBE.map((_,i)=>i),uniform:[0,6,7,12,15,16],casual:[1,2,4,5,8,9,10,11,17,18],gala:[3,13,14,19]};
+function studioCurrentName(){return (screen==="setup"?draft.name:state?.name)?.trim()||"Tu protagonista"}
+function studioButtonGroup(items,active,attr){return '<div class="studio-tabs" role="group" aria-label="Opciones">'+items.map(([id,label])=>'<button type="button" data-'+attr+'="'+id+'" aria-pressed="'+(active===id)+'" class="'+(active===id?'active':'')+'">'+label+'</button>').join("")+'</div>'}
+function studioCatalog(look,outfit,hair){
+ const looks=LOOKS.map((x,i)=>'<button class="catalog-button studio-look '+(look===i?"selected":"")+'" data-look="'+i+'" aria-pressed="'+(look===i)+'">'+avatarView(i,0,"",hair)+'<span>'+x+'</span>'+(look===i?'<i aria-hidden="true">✓</i>':'')+'</button>').join("");
+ const items=(STUDIO_GROUPS[avatarStudioClothes]||STUDIO_GROUPS.all).map(i=>{const locked=screen==="wardrobe"&&!wallet().owned.includes(i);return '<button class="catalog-button studio-look '+(outfit===i?"selected":"")+'" data-outfit="'+i+'" aria-pressed="'+(outfit===i)+'" aria-label="'+WARDROBE[i]+(locked?" · bloqueado":"")+'">'+avatarView(look,i,"",hair)+'<span>'+WARDROBE[i]+'</span>'+(locked?'<i class="studio-lock">🔒</i>':outfit===i?'<i aria-hidden="true">✓</i>':'')+'</button>'}).join("");
+ return {looks,items};
+}
+function studioPalette(hair){
+ const info=hairInfo(hair);
+ return '<section class="hair-studio studio-panel"><div class="hair-heading"><div><h3>Color de cabello</h3><span class="muted">Elegí un tono o creá el tuyo.</span></div><button class="btn ghost small" data-hair="natural">Natural</button></div>'+HAIR_GROUPS.map(([label,ids])=>'<h4>'+label+'</h4><div class="hair-palette">'+ids.map(id=>{const c=HAIR_COLORS[id];return '<button class="hair-choice '+(hair===id?'selected':'')+'" data-hair="'+id+'" aria-pressed="'+(hair===id)+'" title="'+c.label+'"><span class="hair-swatch" style="background:'+c.hex+'"></span><span>'+c.label+'</span></button>'}).join('')+'</div>').join('')+'<div class="hair-custom"><label for="hair-custom-color">Color libre</label><input type="color" id="hair-custom-color" aria-label="Elegir color personalizado" value="'+info.hex+'"><label class="hair-hex"><span>HEX</span><input id="hair-custom-hex" maxlength="7" value="'+info.hex+'" aria-label="Código hexadecimal del color"></label><button class="btn primary small" data-hair-apply="true">Aplicar</button></div><p id="hair-status" class="muted" aria-live="polite"></p></section>';
+}
+function studioControls(look,outfit,hair="natural"){
+ hair=hairOf(hair);const info=hairInfo(hair),{looks,items}=studioCatalog(look,outfit,hair);
+ const tabs=studioButtonGroup([["appearance","Apariencia"],["hair","Cabello"],["clothes","Vestuario"]],avatarStudioTab,"studio-tab");
+ return '<div class="avatar-builder studio-builder"><aside class="avatar-preview studio-preview"><div class="studio-previewart">'+avatarView(look,outfit,"",hair)+'<button class="studio-enlarge" data-studio-action="preview" aria-label="Ampliar vista del avatar">⤢</button></div><div class="studio-profile"><span class="studio-kicker">TU PERSONAJE</span><h3 data-studio-name>'+safe(studioCurrentName())+'</h3><div class="studio-summary"><span>'+LOOKS[look]+'</span><span><i style="background:'+info.hex+'"></i><span data-hair-current>'+info.label+'</span></span><span>'+WARDROBE[outfit]+'</span></div><div class="studio-quick"><button class="btn ghost small" data-studio-action="random">Sorprenderme</button><button class="btn ghost small" data-studio-action="reset">Restablecer</button></div></div></aside><div class="studio-editor">'+tabs+
+ (avatarStudioTab==="appearance"?'<section class="studio-panel"><h3>Elegí tu apariencia</h3><p class="muted">11 estilos base. Cualquier avatar puede usar cualquier prenda.</p><div class="wardrobe-grid studio-catalog">'+looks+'</div></section>':avatarStudioTab==="hair"?studioPalette(hair):'<section class="studio-panel"><h3>Elegí tu conjunto</h3><p class="muted">'+(screen==="wardrobe"?"Tus conjuntos desbloqueados se pueden usar durante toda la historia.":"Tu primer conjunto es gratis.")+'</p>'+studioButtonGroup([["all","Todos"],["uniform","Académico"],["casual","Casual"],["gala","Gala"]],avatarStudioClothes,"studio-clothes")+'<div class="wardrobe-grid studio-catalog">'+items+'</div></section>')+
+ '<div class="studio-bottom"><span>'+({appearance:"Elegí tu estilo y seguí con el cabello.",hair:"Tu color se guarda también en tus recuerdos.",clothes:"Tu personaje usará este conjunto en la historia."}[avatarStudioTab])+'</span><button class="btn primary small" data-studio-tab="'+({appearance:"hair",hair:"clothes",clothes:"appearance"}[avatarStudioTab])+'">'+({appearance:"Elegir cabello →",hair:"Elegir ropa →",clothes:"Volver a apariencia"}[avatarStudioTab])+'</button></div></div></div>';
+}
+function studioHandle(data){
+ if(!data.studioTab&&!data.studioClothes&&!data.studioAction)return false;
+ if(!["setup","wardrobe"].includes(screen))return true;
+ const target=screen==="setup"?draft:state;if(!target)return true;
+ if(screen==="setup"){draft.name=document.querySelector("#customname")?.value??draft.name;draft.pronouns=document.querySelector("#pronouns")?.value??draft.pronouns}
+ if(["appearance","hair","clothes"].includes(data.studioTab))avatarStudioTab=data.studioTab;
+ if(Object.hasOwn(STUDIO_GROUPS,data.studioClothes))avatarStudioClothes=data.studioClothes;
+ if(data.studioAction==="random"){
+  const pool=screen==="wardrobe"?wallet().owned:WARDROBE.map((_,i)=>i);
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  target.look=pick(LOOKS.map((_,i)=>i).filter(i=>i!==target.look));
+  target.hair=pick(Object.keys(HAIR_COLORS));
+  target.outfit=pick(pool.length?pool:[0]);
+ }
+ if(data.studioAction==="reset"){target.look=0;target.outfit=0;target.hair="natural"}
+ if(data.studioAction==="preview"){
+  const dialog=document.createElement("dialog");dialog.className="studio-modal";
+  dialog.innerHTML='<div class="studio-modal-body"><div class="studio-modal-head"><h2>'+safe(studioCurrentName())+'</h2><button class="btn ghost small" data-studio-close>✕ Cerrar</button></div>'+avatarView(target.look??0,target.outfit??0,"",target.hair)+'<p>'+safe(LOOKS[target.look??0])+' · '+safe(WARDROBE[target.outfit??0])+'</p></div>';
+  document.body.append(dialog);hydrateAvatarColors(dialog);dialog.querySelector("[data-studio-close]").addEventListener("click",()=>dialog.close());dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();return true;
+ }
+ if(screen==="wardrobe"&&data.studioAction)persist();
+ render();return true;
+}
