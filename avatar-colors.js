@@ -105,7 +105,18 @@ function hairTint(canvas,look,full,hair,outfit,reference){
    if(a>160){hist[Math.round(lum)]++;count++}
   }
   let base=0,cs=0;for(;base<255;base++){cs+=hist[base];if(cs>=count*.76)break}base=Math.max(25,base);
-  cached={alpha,base};if(maskCache.size>=96)maskCache.delete(maskCache.keys().next().value);maskCache.set(key,cached);
+  // Blend neighbouring pigment values only inside the traced hair region.
+  // This keeps fine strands from looking like isolated coloured speckles.
+  const smooth=new Uint8Array(alpha.length);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=y*w+x,coverage=m[i*4+3];if(!coverage)continue;
+   let sum=0,weight=0;
+   for(let yy=Math.max(0,y-1);yy<=Math.min(h-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(w-1,x+1);xx++){
+    const j=yy*w+xx,k=xx===x&&yy===y?4:1;if(m[j*4+3]>30){sum+=alpha[j]*k;weight+=k;}
+   }
+   smooth[i]=Math.min(coverage,Math.round(alpha[i]*.55+(weight?sum/weight:alpha[i])*.45));
+  }
+  cached={alpha:smooth,base};if(maskCache.size>=96)maskCache.delete(maskCache.keys().next().value);maskCache.set(key,cached);
  }
  const {alpha,base}=cached;
  for(let i=0;i<p.length;i+=4){const a=alpha[i/4]/255*.87;if(a<.015)continue;const lum=.2126*p[i]+.7152*p[i+1]+.0722*p[i+2];
