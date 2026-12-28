@@ -47,17 +47,19 @@ const SaveSystem = (() => {
     for(const [k,v] of Object.entries(s.flags??{})){ensure(knownFlags.includes(k)&&typeof v==="boolean");out.flags[k]=v}
     for(const k of ["trust","clues","risk","caution",...Object.keys(ROUTES)]){const v=score(s[k]);ensure(v!==null);out[k]=v}
     for(const e of s.log??[]){ensure(object(e)&&str(e.speaker,200)&&str(e.text,10000));out.log.push({speaker:e.speaker,text:e.text})}
+    if(s.wallet!==undefined){ensure(object(s.wallet)&&int(s.wallet.balance,0,10000000));out.wallet={balance:s.wallet.balance,owned:unique(s.wallet.owned,i=>int(i,0,WARDROBE.length-1),WARDROBE.length),claims:unique(s.wallet.claims,k=>typeof k==="string"&&/^(daily_\d{4}-\d{2}-\d{2}|[a-z]+_\d{4})$/.test(k),10000)};ensure(out.wallet.owned.includes(out.outfit))}
+    if(s.met!==undefined)out.met=unique(s.met,id=>own(PERSON,id),Object.keys(PERSON).length);
     const c=campus(s.campus);if(c!==undefined)out.campus=c;
     if(s.correspondence!==undefined){ensure(object(s.correspondence));out.correspondence={};for(const [k,v] of Object.entries(s.correspondence)){ensure(own(JOURNAL_LETTERS,k)&&int(v,0,1));out.correspondence[k]=v}}
     return out;
   }
   function endings(a){return unique(a,k=>own(ENDINGS,k),Object.keys(ENDINGS).length)}
   function memories(a){
-    ensure(Array.isArray(a)&&a.length<=5000);
+    ensure(Array.isArray(a)&&a.length<=8000);
     return a.map(m=>{
       ensure(object(m)&&own(MOMENTS,m.id)&&str(m.name,35)&&m.name.trim()&&int(m.look,0,LOOKS.length-1)&&int(m.outfit,0,WARDROBE.length-1)&&validHair(m.hair??"natural"));
-      const meta=MOMENTS[m.id];ensure(m.route===meta.route&&own(ROUTES,m.route));
-      return {id:m.id,route:meta.route,title:meta.title,chapter:meta.chapter,name:m.name,look:m.look,outfit:m.outfit,hair:hairOf(m.hair)};
+      ensure(m.place===undefined||str(m.place,160));const meta=MOMENTS[m.id];ensure(m.route===meta.route&&(own(ROUTES,m.route)||m.route==="seraphine"));
+      return {id:m.id,route:meta.route,title:meta.title,chapter:meta.chapter,name:m.name,look:m.look,outfit:m.outfit,hair:hairOf(m.hair),...(m.place!==undefined?{place:m.place}:{})};
     });
   }
   function validate(key,value){
