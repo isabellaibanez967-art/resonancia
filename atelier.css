@@ -110,3 +110,13 @@ body[data-screen="codex"] .nav [data-act="codex"],body[data-screen="campus"] .na
 .reading-preview{padding:18px;border-left:3px solid #edb8d3;background:#3b2c43;border-radius:8px;line-height:1.8;font-size:1.12rem}
 body[data-reading-size="large"] :is(.dialog .speech,.date-dialog .speech,.dialog .choices button,.date-dialog .choices button,.log p,.reading-preview){font-size:1.25rem;line-height:1.8}
 body[data-reading-size="extra"] :is(.dialog .speech,.date-dialog .speech,.dialog .choices button,.date-dialog .choices button,.log p,.reading-preview){font-size:1.48rem;line-height:1.75}
+
+/* Calidad visual: conservar proporción y evitar interpolación adicional por animaciones. */
+.portrait,.photo-tile,.pair-photo,.campus-location{image-rendering:auto}
+.hero-feature{transform:none;top:12px}
+.hero-feature:nth-of-type(2){transform:none;top:-15px}
+.scenechar .portrait{animation:art-fade .25s ease-out;transform:none}
+@keyframes art-fade{from{opacity:.65}to{opacity:1}}
+@media(max-width:700px){.avatar-builder .avatar-preview .avatar-photo{height:auto;aspect-ratio:1}}
+@media(min-resolution:2dppx){.scenechar{width:min(100%,320px)}.avatar-builder .avatar-preview{max-width:330px}}
+@media(prefers-reduced-motion:reduce){.scenechar .portrait{animation:none}}
