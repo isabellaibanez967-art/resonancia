@@ -29,32 +29,59 @@ const HAIR_GROUPS=[["Tonos naturales",["natural","black","espresso","brown","car
 const validHair=v=>typeof v==="string"&&(Object.hasOwn(HAIR_COLORS,v)||/^#[0-9a-f]{6}$/i.test(v));
 const hairOf=v=>validHair(v)?v.toLowerCase():"natural";
 function hairInfo(v){const h=hairOf(v);return HAIR_COLORS[h]??{label:"Personalizado",hex:h,rgb:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}}
-// Coordinates are fractions of each photograph, restricted to the hair silhouette.
-// Separate masks for portrait and full-body catalogue photography.
-const HAIR_MASKS=[
- [
-  [[.40,.018,.47,.005,.54,.01,.59,.032,.63,.09,.64,.17,.60,.25,.58,.30,.55,.27,.56,.16,.55,.085,.51,.055,.47,.07,.46,.13,.44,.19,.44,.25,.43,.33,.42,.40,.39,.47,.34,.47,.31,.43,.31,.36,.33,.28,.35,.20,.36,.12,.38,.06]],
-  [[.445,.015,.49,.007,.535,.012,.56,.035,.58,.085,.58,.15,.56,.19,.54,.17,.55,.07,.51,.045,.48,.055,.47,.10,.46,.16,.45,.22,.43,.30,.41,.34,.38,.33,.38,.27,.40,.19,.41,.10,.43,.045]]
- ],
- [
-  [[.42,.04,.46,.015,.51,.008,.56,.016,.60,.055,.62,.12,.62,.19,.59,.23,.55,.235,.55,.18,.57,.13,.56,.07,.52,.045,.48,.055,.45,.085,.45,.145,.47,.195,.46,.23,.42,.22,.40,.18,.39,.13,.40,.08]],
-  [[.46,.035,.49,.02,.52,.02,.545,.038,.56,.09,.56,.145,.54,.16,.526,.153,.535,.10,.53,.06,.50,.043,.48,.055,.47,.09,.475,.135,.46,.16,.44,.145,.44,.09]]
- ],
- [
-  [[.42,.045,.45,.02,.49,.012,.54,.02,.58,.045,.59,.075,.57,.11,.55,.115,.55,.075,.52,.065,.49,.055,.46,.08,.46,.115,.43,.11,.41,.075]],
-  [[.455,.035,.48,.022,.52,.024,.545,.045,.55,.072,.537,.085,.53,.058,.50,.05,.48,.06,.47,.09,.455,.075]]
- ],
- [
-  [[.43,.036,.46,.017,.50,.01,.54,.02,.56,.04,.56,.086,.55,.09,.54,.065,.47,.065,.45,.09,.43,.078]],
-  [[.46,.035,.48,.022,.51,.02,.54,.034,.545,.067,.535,.074,.53,.055,.48,.055,.47,.075,.455,.065]]
- ]
+// Silhouettes traced against the original portraits and catalogue photographs.
+// Coordinates are local to the reference photograph; no part of the face is painted.
+const P=(left,scale,size,xy)=>xy.map((n,i)=>(n/scale+(i%2?0:left))/size);
+const CURLS=[
+[148,5,170,6,188,15,207,24,217,40,220,58,227,76,230,92,234,111,230,130,237,147,234,166,218,166,204,151,192,142,193,130,202,116,205,97,200,78,191,63,179,42,168,33,152,29,140,34,130,49,122,71,124,93,122,111,129,126,139,143,134,162,127,180,121,199,113,221,113,243,102,260,89,279,76,284,65,272,48,270,42,253,37,240,36,224,28,218,35,200,41,190,52,174,60,158,62,143,69,130,76,113,79,93,86,73,89,53,100,31,119,15,135,7],
+[151,6,176,7,197,14,217,30,226,47,229,65,231,85,236,102,235,129,237,152,228,163,207,156,199,143,200,133,207,111,210,95,202,77,189,53,175,34,160,30,141,37,131,53,127,72,127,94,129,116,139,129,145,141,140,155,132,178,126,197,117,217,113,240,105,264,99,289,85,293,76,276,66,264,52,255,51,235,45,222,36,214,40,199,49,182,59,166,62,146,69,127,78,112,82,90,92,69,97,48,109,29,126,13],
+[149,5,165,8,181,13,198,26,212,49,219,70,225,87,229,105,231,122,235,144,234,158,220,162,207,148,198,140,195,124,200,108,200,90,191,70,179,45,167,34,151,30,135,38,124,56,119,78,118,96,123,113,132,132,136,147,130,166,125,184,126,208,117,226,114,250,102,273,91,284,77,286,66,273,53,265,44,248,43,229,32,219,34,203,48,183,52,167,59,153,66,135,76,118,81,95,90,70,96,47,111,23,130,10],
+[144,5,163,6,180,12,198,23,213,39,222,57,229,78,233,99,234,120,238,143,235,163,221,163,203,150,193,139,196,124,204,105,201,89,193,72,180,47,169,33,151,29,137,35,126,54,119,74,120,98,122,116,132,133,139,146,136,166,129,186,126,204,121,222,116,246,106,263,95,277,83,284,68,279,54,267,48,250,43,231,35,220,43,202,47,185,58,166,66,148,74,132,81,113,84,88,89,68,96,44,112,23,131,10]
+].map(a=>P(160,1,627,a));
+const PORTRAITS=[CURLS[0],
+P(180,1,627,[120,10,147,8,171,20,186,40,195,68,199,97,198,123,186,138,168,147,170,126,177,109,180,84,175,59,168,43,158,32,140,36,124,48,115,67,108,91,109,112,118,133,112,147,94,148,79,140,69,124,67,106,69,89,76,67,86,45,99,26]),
+P(180,1,627,[123,10,147,11,164,19,175,31,177,46,172,61,166,70,162,62,163,45,153,40,140,36,130,42,118,39,108,48,104,61,98,74,91,69,81,62,81,50,78,40,89,29,102,19]),
+P(180,1,627,[107,12,126,9,143,11,158,18,166,29,170,44,170,61,165,69,162,44,154,36,141,35,129,33,116,35,104,42,100,67,94,66,92,50,93,34,99,21])];
+const FULL_OLD=[
+P(100,2,313,[101,11,124,12,143,26,151,42,160,62,166,82,175,104,177,121,163,123,149,113,145,94,151,76,143,52,132,35,118,32,109,42,102,62,104,83,112,96,107,115,101,135,96,157,89,181,77,198,66,196,55,185,47,173,48,151,55,134,63,118,67,99,74,78,77,59,83,38,93,20]),
+P(100,2,313,[110,14,129,17,144,30,151,49,155,70,151,89,139,101,128,105,131,85,138,66,137,47,130,36,117,35,104,44,98,59,96,76,105,96,99,108,83,103,73,91,68,75,71,57,80,36,94,21]),
+P(100,2,313,[101,16,119,15,137,23,145,36,146,50,140,59,134,54,134,41,125,34,116,35,106,38,100,48,100,58,93,57,88,48,87,33,94,23]),
+P(100,2,313,[93,10,108,8,122,9,131,15,137,23,137,35,134,43,130,30,122,28,110,27,101,29,98,40,91,39,88,28,90,19])];
+const FULL_NEW=[
+P(84,2,280,[106,11,124,10,136,16,147,28,149,42,143,53,135,58,132,70,127,71,127,58,134,47,130,37,122,32,114,39,111,47,106,44,100,47,97,44,92,33,94,23,100,16]), // silver
+P(84,2,280,[113,10,133,9,149,18,155,34,161,53,160,73,169,89,177,110,175,124,160,122,149,106,143,88,146,65,143,47,135,34,119,29,110,39,104,54,106,72,115,85,110,104,100,126,91,145,79,155,68,150,64,134,68,116,79,101,84,80,91,59,93,38,102,21]), // copper waves
+P(84,2,280,[112,12,131,12,149,18,159,29,165,42,163,52,152,64,143,68,141,57,147,44,141,34,131,30,122,37,116,48,109,53,102,48,96,49,91,44,90,33,98,21]), // violet
+P(84,2,280,[103,12,123,11,136,17,149,28,151,41,144,53,137,65,132,63,135,49,133,41,125,32,116,35,109,42,106,49,98,46,94,51,89,46,86,35,94,22]), // rose
+P(84,2,280,[114,10,135,12,151,24,162,41,166,65,174,82,183,99,192,118,180,125,166,112,154,93,151,78,153,60,145,43,133,35,120,38,111,50,108,66,113,82,111,98,106,113,99,129,97,145,88,159,87,177,76,194,65,195,55,185,58,172,51,160,62,139,65,120,77,105,81,87,89,68,92,45,103,27]), // pale waves
+P(84,2,280,[113,10,132,11,149,21,157,38,160,63,170,82,177,106,173,117,160,111,149,96,141,78,144,55,139,45,131,34,124,42,118,44,109,54,105,65,108,79,115,89,109,110,103,126,98,146,91,166,82,187,67,197,55,187,50,169,52,149,60,131,62,113,69,96,78,80,85,63,90,39,100,19]), // plum waves
+P(84,2,280,[112,10,131,11,144,18,154,31,158,45,151,60,142,72,137,78,133,70,138,56,137,43,129,37,122,51,114,58,111,69,101,75,98,65,91,62,86,50,88,35,96,23]) // dark fringe
 ];
-// All new styles use the original complete 20-outfit sheet. The default preserves the
-// original multicolour hair, accessories and face (including glasses).
-const SHORT_NEW=[.44,.033,.47,.012,.50,.007,.54,.013,.57,.035,.57,.076,.55,.098,.54,.072,.52,.05,.48,.05,.46,.076,.44,.09,.43,.062];
-const LONG_NEW=[.43,.041,.46,.013,.50,.006,.54,.014,.57,.039,.60,.085,.61,.15,.60,.23,.57,.29,.54,.29,.55,.18,.55,.09,.53,.05,.50,.039,.48,.045,.47,.08,.47,.15,.46,.21,.45,.29,.41,.3,.40,.24,.41,.16,.41,.08];
-for(const poly of [SHORT_NEW,LONG_NEW,SHORT_NEW,SHORT_NEW,LONG_NEW,LONG_NEW,SHORT_NEW])HAIR_MASKS.push([[poly],[poly]]);
-const photoCache=new Map(), coloredCache=new Map();
+const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
+function hairPolygon(look,full,outfit){return look>=4?FULL_NEW[look-4]:full?FULL_OLD[look]:look===0?CURLS[outfit]:PORTRAITS[look]}
+// Align the traced reference to the actual outfit, using the head only. The face
+// and outfit are not tokens in the saved game, and are never changed by this step.
+function alignHair(reference,canvas,poly){
+ if(!reference)return [0,0,1];const w=canvas.width,h=canvas.height;
+ const a=reference.getContext("2d").getImageData(0,0,w,h).data,b=canvas.getContext("2d").getImageData(0,0,w,h).data;
+ const xs=poly.filter((_,i)=>i%2===0),ys=poly.filter((_,i)=>i%2),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=Math.min(...ys),headH=Math.min(.15,(Math.max(...ys)-cy)*.70);
+ const samples=[];for(let y=cy+.01;y<cy+headH;y+=.009)for(let x=cx-.065;x<cx+.065;x+=.009){let i=(Math.round(y*h)*w+Math.round(x*w))*4;samples.push([x,y,a[i],a[i+1],a[i+2]])}
+ let best=[0,0,1],score=Infinity;
+ for(const scale of [.94,1,1.06])for(let dy=-.025;dy<=.026;dy+=.0075)for(let dx=-.04;dx<=.041;dx+=.0075){
+  let loss=0;for(const [x,y,r,g,bl] of samples){const xx=Math.round((cx+(x-cx)*scale+dx)*w),yy=Math.round((cy+(y-cy)*scale+dy)*h);if(xx<0||xx>=w||yy<0||yy>=h){loss+=255;continue}const i=(yy*w+xx)*4;loss+=Math.min(110,Math.abs(r-b[i])+Math.abs(g-b[i+1])+Math.abs(bl-b[i+2]));}
+  loss/=samples.length;loss+=35*(Math.abs(dx)+Math.abs(dy))+6*Math.abs(scale-1);if(loss<score){score=loss;best=[dx,dy,scale]}
+ }return best;
+}
+function pigmentAffinity(look,r,g,b,lum){
+ // Distinguish natural pigment from skin, studio wall and uniform fabric.
+ if(look===4){return clamp((b-r+13)/18)*clamp((lum-45)/30)*clamp((242-lum)/18)}
+ if(look===8){return clamp((lum-100)/45)*clamp((r-g+14)/26)*clamp((b-g+20)/24)}
+ if(look===7){return clamp((r-g-3)/17)*clamp((b-g+19)/20)*clamp((183-lum)/48)}
+ if(look===6||look===9){return clamp((b-g+8)/14)*clamp((b-r+25)/22)*clamp((115-lum)/48)}
+ if(look===5){return clamp((r-b-4)/14)*clamp((g-b+1)/10)*clamp((145-lum)/55)}
+ if(look===0||look===1||look===2||look===10){return clamp((r-b+1)/11)*clamp((88-lum)/40)}
+ return clamp((64-lum)/32);
+}
+const photoCache=new Map(), coloredCache=new Map(), maskCache=new Map();
 function loadPhoto(path){
  if(!photoCache.has(path)){
   const p=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Imagen no disponible"));im.src=path});
@@ -64,29 +91,36 @@ function loadPhoto(path){
 }
 function makeCanvas(w,h=w){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
 function cropPhoto(im,cell,grid,rows=grid){const w=im.width/grid,h=im.height/rows,c=makeCanvas(Math.round(w),Math.round(h));const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(im,cell%grid*w,Math.floor(cell/grid)*h,w,h,0,0,c.width,c.height);return c}
-function hairTint(canvas,look,full,hair){
+function hairTint(canvas,look,full,hair,outfit,reference){
  const rgb=hairInfo(hair).rgb;if(!rgb)return canvas;
- const w=canvas.width,h=canvas.height,ctx=canvas.getContext("2d"),mask=makeCanvas(w,h),mc=mask.getContext("2d");
- mc.fillStyle="#fff";mc.filter="blur("+Math.max(.7,w*.002)+"px)";
- for(const poly of HAIR_MASKS[look][full?1:0]){
-  mc.beginPath();for(let i=0;i<poly.length;i+=2){const x=poly[i]*w,y=poly[i+1]*h;i?mc.lineTo(x,y):mc.moveTo(x,y)}mc.closePath();mc.fill();
+ const w=canvas.width,h=canvas.height,ctx=canvas.getContext("2d"),pixels=ctx.getImageData(0,0,w,h),p=pixels.data,key=look+":"+outfit;
+ let cached=maskCache.get(key);
+ if(!cached){
+  const poly=hairPolygon(look,full,outfit),[dx,dy,scale]=alignHair(reference,canvas,poly),xs=poly.filter((_,i)=>i%2===0),ys=poly.filter((_,i)=>i%2),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=Math.min(...ys);
+  const mask=makeCanvas(w,h),mc=mask.getContext("2d");mc.fillStyle="#fff";mc.filter="blur("+Math.max(.7,w*.002)+"px)";
+  mc.beginPath();for(let i=0;i<poly.length;i+=2){const x=(cx+(poly[i]-cx)*scale+dx)*w,y=(cy+(poly[i+1]-cy)*scale+dy)*h;i?mc.lineTo(x,y):mc.moveTo(x,y)}mc.closePath();mc.fill();
+  const m=mc.getImageData(0,0,w,h).data,alpha=new Uint8Array(w*h),hist=new Uint32Array(256);let count=0;
+  for(let i=0;i<p.length;i+=4){if(!m[i+3])continue;const r=p[i],g=p[i+1],b=p[i+2],lum=.2126*r+.7152*g+.0722*b;
+   const a=m[i+3]*pigmentAffinity(look,r,g,b,lum);alpha[i/4]=Math.round(a);
+   if(a>160){hist[Math.round(lum)]++;count++}
+  }
+  let base=0,cs=0;for(;base<255;base++){cs+=hist[base];if(cs>=count*.76)break}base=Math.max(25,base);
+  cached={alpha,base};if(maskCache.size>=96)maskCache.delete(maskCache.keys().next().value);maskCache.set(key,cached);
  }
- const pixels=ctx.getImageData(0,0,w,h),p=pixels.data,m=mc.getImageData(0,0,w,h).data;
- for(let i=0;i<p.length;i+=4){
-  if(!m[i+3])continue;
-  const r=p[i],g=p[i+1],b=p[i+2],lum=.2126*r+.7152*g+.0722*b;
-  // Preserve warm skin, studio background and all uncovered pixels; keep strand shading.
-  const dark=look>=4?Math.max(.55,Math.min(1,(205-lum)/54)):Math.max(0,Math.min(1,(120-lum)/55));
-  const skin=look===3?Math.max(0,Math.min(1,(r-g-10)/25))*Math.max(0,Math.min(1,(lum-28)/30)):Math.max(0,Math.min(1,(r-g-12)/30))*Math.max(0,Math.min(1,(lum-65)/30));
-  const a=m[i+3]/255*dark*(1-skin)*.94;
-  const factor=.60+Math.min(1.0,lum/110);
-  for(let k=0;k<3;k++)p[i+k]=p[i+k]*(1-a)+Math.min(255,rgb[k]*factor+lum*.19)*a;
+ const {alpha,base}=cached;
+ for(let i=0;i<p.length;i+=4){const a=alpha[i/4]/255*.87;if(a<.015)continue;const lum=.2126*p[i]+.7152*p[i+1]+.0722*p[i+2];
+  // Multiply the target pigment by the original strand luminance. Deep shadows
+  // stay dark and light strands retain their highlights instead of becoming flat.
+  const factor=clamp(Math.pow((lum+2)/(base+2),.8),.05,1.06);
+  for(let k=0;k<3;k++)p[i+k]=Math.round(p[i+k]*(1-a)+clamp(rgb[k]*factor,0,255)*a);
  }
  ctx.putImageData(pixels,0,0);return canvas;
 }
 async function avatarTile(look,outfit,hair="natural"){
- hair=hairOf(hair);if(look>=4){const im=await loadPhoto("assets/real/avatar-style-"+look+".jpg");const full=hairTint(cropPhoto(im,outfit,4,5),look,true,hair);if(outfit>=4)return full;const w=Math.round(full.width*.68),h=Math.round(full.height*.68),c=makeCanvas(w,h);const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(full,(full.width-w)/2,0,w,h,0,0,w,h);return c}const full=outfit>=4,im=await loadPhoto("assets/real/"+(full?"closet":"avatar")+look+".jpg");
- return hairTint(cropPhoto(im,full?outfit-4:outfit,full?4:2),look,full,hair);
+ hair=hairOf(hair);
+ if(look>=4){const im=await loadPhoto("assets/real/avatar-style-"+look+".jpg"),canvas=cropPhoto(im,outfit,4,5);const full=hairTint(canvas,look,true,hair,outfit,outfit?cropPhoto(im,0,4,5):null);if(outfit>=4)return full;const w=Math.round(full.width*.68),h=Math.round(full.height*.68),c=makeCanvas(w,h),ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(full,(full.width-w)/2,0,w,h,0,0,w,h);return c}
+ const full=outfit>=4,im=await loadPhoto("assets/real/"+(full?"closet":"avatar")+look+".jpg"),cell=full?outfit-4:outfit,grid=full?4:2;
+ return hairTint(cropPhoto(im,cell,grid),look,full,hair,outfit,cell&&(full||look!==0)?cropPhoto(im,0,grid):null);
 }
 function avatarURL(look,outfit,hair){
  const key=[look,outfit,hair].join(":");
