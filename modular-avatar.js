@@ -1,10 +1,11 @@
 /* Layered illustrated avatar. Legacy indices 0–10 remain valid. 
    A modular look encodes face and hairstyle independently in the existing local-save index. */
 const MODULAR_START=11,MODULAR_FACES=["Rostro cálido","Rostro avellana","Rostro ámbar","Rostro azul"];
-const MODULAR_HAIRS=["Melena lisa larga","Ondas románticas","Coletas altas","Trenzas dobles","Pixie corto","Wolf cut","Moño alto","Corte cortina"];
-const modularLook=(face,style)=>MODULAR_START+face*MODULAR_HAIRS.length+style;
+const MODULAR_HAIRS=["Melena lisa larga","Ondas románticas","Coletas altas","Trenzas dobles","Pixie corto","Wolf cut","Moño alto","Corte cortina","Melena lateral","Ondas de sirena","Coletas onduladas","Trenzas con flequillo","Corona trenzada","Bob ondulado","Capas suaves","Liso con flequillo","Moño trenzado","Moños bajos","Trenza de princesa","Lob asimétrico","Corto texturizado","Raya lateral","Rizos despeinados","Pompadour","Recogido bajo","Corte a capas","Flequillo rebelde","Cortinas onduladas","Mullet largo","Flequillo desfilado","Peinado hacia atrás","Rizos cortos"];
+const modularLook=(face,style)=>style<8?MODULAR_START+face*8+style:MODULAR_START+32+face*24+style-8;
+function hairStyleForPronouns(style,p){return style<8||!["Ella","Él"].includes(p)||(p==="Ella"?style<20:style>=20)}
 const isModularLook=look=>Number.isInteger(+look)&&+look>=MODULAR_START&&+look<MODULAR_START+MODULAR_FACES.length*MODULAR_HAIRS.length;
-const modularParts=look=>{const k=(+look)-MODULAR_START;return {face:Math.floor(k/MODULAR_HAIRS.length),style:k%MODULAR_HAIRS.length}};
+const modularParts=look=>{let k=+look-MODULAR_START;if(k<32)return {face:Math.floor(k/8),style:k%8};k-=32;return {face:Math.floor(k/24),style:8+k%24}};
 function modularLabel(look){if(!isModularLook(look))return LOOKS[look];const {face,style}=modularParts(look);return MODULAR_FACES[face]+" · "+MODULAR_HAIRS[style]}
 const modularLayers=new Map(),modularColorCache=new Map();
 function modularLayer(kind,cell,cols,rows){
@@ -29,7 +30,7 @@ function modularColorHair(canvas,hair){
 function modularHairLayer(style,hair){
  const key=style+":"+hairOf(hair);
  if(!modularColorCache.has(key)){if(modularColorCache.size>=96)modularColorCache.delete(modularColorCache.keys().next().value);
-  const p=modularLayer("hair",style,4,2).then(c=>modularColorHair(c,hair));modularColorCache.set(key,p);p.catch(()=>modularColorCache.delete(key));}
+  const p=modularLayer(style<8?"hair":"extraHair",style<8?style:style-8,4,style<8?2:6).then(c=>modularColorHair(c,hair));modularColorCache.set(key,p);p.catch(()=>modularColorCache.delete(key));}
  return modularColorCache.get(key);
 }
 function layerBounds(canvas){
@@ -44,16 +45,82 @@ function layerBounds(canvas){
 const HAIR_LAYOUT=[
  [0,0,1,1],[0,0,1,1],[0,0,1,1],[0,0,1,1],[0,-.035,1,1],[0,-.025,1,1],[0,0,1,1],[0,-.02,1,1]
 ];
-const CLOTHING_LAYOUT=Array.from({length:20},()=>[0,.585,1,.415]);
+
+/* The base has a drawn uniform, not a bare torso. Trace its actual neck, then
+   dress it with a fitted collar. Do not stretch the garment to a flat strip. */
+const ORIGINAL_OUTFIT_COUNT=20;
+const FACE_FIT=[
+ {left:.408,right:.596,cut:.632,tip:.716,top:.610,width:.956},
+ {left:.376,right:.622,cut:.611,tip:.718,top:.593,width:1.002},
+ {left:.407,right:.597,cut:.631,tip:.717,top:.610,width:.957},
+ {left:.385,right:.618,cut:.619,tip:.716,top:.599,width:1.000}
+];
+// Neckline shapes traced to the actual 300x200 source cells. The opening
+// is cut out; the face's own shaded neck is visible instead of the empty garment.
+const NECK_CUTS=[
+ [.398,.608,.450,"v"],[.393,.607,.395,"round"],[.398,.606,.462,"round"],[.398,.608,.414,"round"],
+ [.394,.610,.443,"v"],[.389,.611,.303,"round"],[.397,.606,.502,"v"],[.395,.610,.550,"v"],
+ [.395,.609,.466,"round"],[.389,.617,.617,"v"],[.393,.609,.444,"round"],[.399,.608,.414,"v"],
+ [.395,.609,.418,"v"],[.392,.613,.624,"v"],[.397,.608,.421,"v"],[.393,.612,.433,"v"],
+ [.396,.608,.441,"round"],[.394,.615,.333,"round"],[.391,.609,.685,"v"],[.396,.609,.443,"v"]
+];
+
+// Source-cell neckline registration for the expanded collections.
+const EXTRA_NECK_CUTS=[
+ [.396,.609,.417,"v"],[.394,.609,.475,"round"],[.394,.614,.475,"round"],[.394,.606,.418,"round"],
+ [.394,.609,.393,"v"],[.392,.609,.436,"v"],[.389,.615,.400,"round"],[.389,.610,.435,"round"],
+ [.389,.613,.502,"round"],[.395,.608,.429,"v"],[.391,.612,.501,"round"],[.386,.616,.394,"round"],
+ [.394,.610,.435,"v"],[.394,.608,.445,"v"],[.394,.609,.476,"round"],[.390,.611,.386,"round"],
+ [.394,.608,.431,"v"],[.389,.611,.446,"v"],[.390,.611,.381,"round"],[.393,.609,.500,"v"]
+];
+const FEM_NECK_CUTS=[[.394,.610,.40,"v"],[.394,.610,.31,"round"],[.394,.610,.31,"round"],[.394,.610,.30,"round"],[.394,.610,.33,"round"],[.394,.610,.56,"v"],[.394,.610,.33,"round"],[.394,.610,.35,"v"],[.394,.610,.31,"round"],[.394,.610,.43,"v"],[.394,.610,.39,"v"],[.394,.610,.35,"round"],[.394,.610,.34,"round"],[.394,.610,.43,"v"],[.394,.610,.35,"round"],[.394,.610,.31,"round"],[.394,.610,.45,"v"],[.394,.610,.44,"v"],[.394,.610,.34,"round"],[.394,.610,.34,"round"]];
+const HIGH_COLLARS=new Set([5,17,24,26,27,31,33,35,39,41,42,43,44,46,48,52,54,55,58,59]);
+const fittedGarmentCache=new Map();
+function fittedGarmentLayer(outfit){
+ if(!fittedGarmentCache.has(outfit)){
+  const slot=outfit%20;
+  const kind=outfit>=40?"femClothes":outfit>=20?"extraClothes":"clothes";
+  const task=modularLayer(kind,slot,4,5).then(raw=>{
+   const c=makeCanvas(raw.width,raw.height),g=c.getContext("2d");g.drawImage(raw,0,0);
+   const bounds=layerBounds(raw),[bx,by,bw,bh]=bounds;
+   const opening=(outfit>=40?FEM_NECK_CUTS[slot]:outfit>=20?EXTRA_NECK_CUTS[slot]:NECK_CUTS[outfit])||[.394,.610,.44,"round"];
+   const [left,right,depth,shape]=opening,w=c.width,h=c.height;
+   // Erase the hollow interior but keep the lapel, seam, and collar border.
+   const y0=Math.max(0,by-4),ytop=by+Math.max(2,h*.018),bottom=Math.max(ytop+3,h*depth);
+   const l=left*w,r=right*w,mid=(l+r)/2;
+   g.globalCompositeOperation="destination-out";g.beginPath();g.moveTo(l,y0);g.lineTo(r,y0);g.lineTo(r,ytop);
+   if(shape==="v"){g.bezierCurveTo(r-h*.015,ytop+h*.045,mid+h*.03,bottom-h*.025,mid,bottom);g.bezierCurveTo(mid-h*.03,bottom-h*.025,l+h*.015,ytop+h*.045,l,ytop)}
+   else{g.bezierCurveTo(r,ytop+h*.04,r-h*.04,bottom,mid,bottom);g.bezierCurveTo(l+h*.04,bottom,l,ytop+h*.04,l,ytop)}
+   g.closePath();g.fill();g.globalCompositeOperation="source-over";return {image:c,bounds};
+  });fittedGarmentCache.set(outfit,task);task.catch(()=>fittedGarmentCache.delete(outfit));
+ }
+ return fittedGarmentCache.get(outfit);
+}
+function retainedFace(g,base,fit,N){
+ // Paint only the extension of the original neck beneath the garment. Its
+ // tone is sampled from this face (rather than a fixed skin color).
+ const p=base.getContext("2d"),sample=(x,y)=>{let d=p.getImageData(Math.round(base.width*x),Math.round(base.height*y),1,1).data;return "rgb("+d[0]+","+d[1]+","+d[2]+")"};
+ const tone=g.createLinearGradient(0,fit.cut*N,0,.88*N);
+ tone.addColorStop(0,sample(.50,fit.cut+.035));tone.addColorStop(.50,sample(.54,fit.cut+.025));tone.addColorStop(1,sample(.50,fit.cut+.048));
+ g.fillStyle=tone;g.beginPath();g.moveTo((fit.left+.003)*N,(fit.cut-.042)*N);g.lineTo((fit.right-.003)*N,(fit.cut-.042)*N);
+ g.bezierCurveTo(fit.right*N,(fit.cut+.10)*N,.652*N,.77*N,.659*N,.90*N);
+ g.lineTo(.341*N,.90*N);g.bezierCurveTo(.348*N,.77*N,fit.left*N,(fit.cut+.10)*N,(fit.left+.003)*N,(fit.cut-.042)*N);g.closePath();g.fill();
+ g.save();g.beginPath();g.moveTo(0,0);g.lineTo(N,0);g.lineTo(N,fit.cut*N);g.lineTo(fit.right*N,fit.cut*N);
+ g.bezierCurveTo((fit.right-.009)*N,(fit.cut+.024)*N,.546*N,(fit.tip-.030)*N,.5*N,fit.tip*N);
+ g.bezierCurveTo(.455*N,(fit.tip-.030)*N,(fit.left+.009)*N,(fit.cut+.024)*N,fit.left*N,fit.cut*N);
+ g.lineTo(0,fit.cut*N);g.closePath();g.clip();g.drawImage(base,0,0,N,N);g.restore();
+}
 async function modularAvatarTile(look,outfit,hair){
  const {face,style}=modularParts(look),base=await modularLayer("base",face,2,2),hairLayer=await modularHairLayer(style,hair);
  const N=540,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
  if(+outfit===0){g.drawImage(base,0,0,N,N)}else{
-  const cloth=await modularLayer("clothes",outfit,4,5),cb=layerBounds(cloth),[cx,cy,cw,ch]=CLOTHING_LAYOUT[outfit];
-  // Remove the original uniform from the base while retaining the illustrated face and neck.
-  g.save();g.beginPath();g.moveTo(0,0);g.lineTo(N,0);g.lineTo(N,.59*N);g.lineTo(.61*N,.59*N);g.lineTo(.61*N,.70*N);g.lineTo(.39*N,.70*N);g.lineTo(.39*N,.59*N);g.lineTo(0,.59*N);g.closePath();g.clip();g.drawImage(base,0,0,N,N);g.restore();
-  g.drawImage(cloth,...cb,cx*N,cy*N,cw*N,ch*N);
+  const fit=FACE_FIT[face];const {image:cloth,bounds:cb}=await fittedGarmentLayer(+outfit);
+  retainedFace(g,base,fit,N);
+  // Align collar to neck and keep original garment aspect ratio, with the
+  // bottom intentionally outside the portrait; never squash it vertically.
+  const width=fit.width*N,scale=width/cb[2],height=cb[3]*scale,top=(fit.top-(HIGH_COLLARS.has(+outfit)?.035:0))*N;
+  g.drawImage(cloth,...cb,(N-width)/2,top,width,height);
  }
- const [x,y,w,h]=HAIR_LAYOUT[style];g.drawImage(hairLayer,x*N,y*N,w*N,h*N);
+ const [x,y,w,h]=HAIR_LAYOUT[style]||[0,0,1,1];g.drawImage(hairLayer,x*N,y*N,w*N,h*N);
  return c;
 }
