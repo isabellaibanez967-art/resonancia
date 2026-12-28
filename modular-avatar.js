@@ -10,7 +10,7 @@ function modularLabel(look){if(!isModularLook(look))return LOOKS[look];const {fa
 const modularLayers=new Map(),modularColorCache=new Map();
 function modularLayer(kind,cell,cols,rows){
  const key=kind+":"+cell;
- if(!modularLayers.has(key)){const src=MODULAR_ASSETS[kind];const task=loadPhoto(src).then(im=>{const c=cropPhoto(im,cell,cols,rows);if(kind!=="base"){const g=c.getContext("2d");g.clearRect(0,0,c.width,2);g.clearRect(0,0,2,c.height);g.clearRect(c.width-2,0,2,c.height);g.clearRect(0,c.height-2,c.width,2)}return c});modularLayers.set(key,task);task.catch(()=>modularLayers.delete(key));}
+ if(!modularLayers.has(key)){const src=MODULAR_ASSETS[kind];const task=loadPhoto(src).then(im=>{const c=cropPhoto(im,cell,cols,rows);if(kind!=="base"){const g=c.getContext("2d");g.clearRect(0,0,c.width,kind==="extraHair"?Math.ceil(c.height*.025):2);g.clearRect(0,0,2,c.height);g.clearRect(c.width-2,0,2,c.height);g.clearRect(0,c.height-2,c.width,2)}return c});modularLayers.set(key,task);task.catch(()=>modularLayers.delete(key));}
  return modularLayers.get(key);
 }
 function modularColorHair(canvas,hair){
@@ -48,6 +48,7 @@ const HAIR_LAYOUT=[
 
 /* The base has a drawn uniform, not a bare torso. Trace its actual neck, then
    dress it with a fitted collar. Do not stretch the garment to a flat strip. */
+const EXTRA_HAIR_LAYOUT=[[0,-.025,1,1],[0,-.025,1,1],[0,-.025,1,.98],[0,-.025,1,1],[0,-.025,1,1],[0,-.06,1,.94],[0,-.035,1,.98],[0,-.06,1,.94],[0,-.045,1,.96],[0,-.055,1,.97],[0,-.065,1,.94],[0,-.03,1,1],[0,-.06,1,.93],[0,-.06,1,.95],[0,-.06,1,.93],[0,-.055,1,.95],[0,-.025,1,1],[0,-.025,1,.99],[0,-.06,1,.94],[0,-.03,1,1],[0,-.045,1,.96],[0,-.07,1,.94],[0,-.02,1,1],[0,-.065,1,.94]];
 const ORIGINAL_OUTFIT_COUNT=20;
 const FACE_FIT=[
  {left:.408,right:.596,cut:.632,tip:.716,top:.610,width:.956},
@@ -121,6 +122,6 @@ async function modularAvatarTile(look,outfit,hair){
   const width=fit.width*N,scale=width/cb[2],height=cb[3]*scale,top=(fit.top-(HIGH_COLLARS.has(+outfit)?.035:0))*N;
   g.drawImage(cloth,...cb,(N-width)/2,top,width,height);
  }
- const [x,y,w,h]=HAIR_LAYOUT[style]||[0,0,1,1];g.drawImage(hairLayer,x*N,y*N,w*N,h*N);
+ const [x,y,w,h]=HAIR_LAYOUT[style]||EXTRA_HAIR_LAYOUT[style-8]||[0,0,1,1];g.drawImage(hairLayer,x*N,y*N,w*N,h*N);
  return c;
 }
