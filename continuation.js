@@ -34,6 +34,7 @@ Object.assign(FUTURE_ROUTE_BEATS,{"hyun": ["Hyun te muestra cómo cambia el refl
 const FUTURE_ARCS=["El eco de la graduación","La ciudad olvidada","Los testimonios del Exterior","El archivo de los nombres","La frecuencia compartida","La memoria de la Cúpula","La prueba del puente","El origen del noveno camino","La reconstrucción","El cielo que elegimos"];
 const FUTURE_START=48;
 const FUTURE_OLD_ENDINGS=new Set(Object.keys(ENDINGS));
+for(const r of EXPANDED_ROUTES){FUTURE_EPILOGUES[r[0]]=[r[9],r[10]];FUTURE_ROUTE_BEATS[r[0]]=Array.from({length:10},(_,i)=>r[11][i%6]);}
 CHAPTER_NAMES.push(...CONTINUATION.map(r=>r[0]));TOTAL_CHAPTERS=CHAPTER_NAMES.length;
 for(const [id,r] of Object.entries(ROUTES)){
  const [name,text]=FUTURE_EPILOGUES[id];
