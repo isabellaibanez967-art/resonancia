@@ -48,6 +48,7 @@ const SaveSystem = (() => {
     for(const k of ["trust","clues","risk","caution",...Object.keys(ROUTES)]){const v=score(s[k]);ensure(v!==null);out[k]=v}
     for(const e of s.log??[]){ensure(object(e)&&str(e.speaker,200)&&str(e.text,10000));out.log.push({speaker:e.speaker,text:e.text})}
     const c=campus(s.campus);if(c!==undefined)out.campus=c;
+    if(s.correspondence!==undefined){ensure(object(s.correspondence));out.correspondence={};for(const [k,v] of Object.entries(s.correspondence)){ensure(own(JOURNAL_LETTERS,k)&&int(v,0,1));out.correspondence[k]=v}}
     return out;
   }
   function endings(a){return unique(a,k=>own(ENDINGS,k),Object.keys(ENDINGS).length)}
