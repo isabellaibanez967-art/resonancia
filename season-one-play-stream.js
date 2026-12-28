@@ -78,7 +78,7 @@ function applyAvatarHair(value,previewOnly=false){
  const hair=hairOf(value),info=hairInfo(hair);target.hair=hair;
  const root=previewOnly?builder.querySelector(".avatar-preview"):builder;
  for(const node of root.querySelectorAll("[data-avatar-hair]")){node.dataset.avatarHair=hair;node.dataset.recolored="pending";node.setAttribute("aria-label",LOOKS[+node.dataset.avatarLook]+" · "+info.label+" · "+WARDROBE[+node.dataset.avatarOutfit]);}
- builder.querySelector("[data-hair-current]").textContent=info.label+(hair.startsWith("#")?" "+info.hex.toUpperCase():"");
+ builder.querySelector("[data-hair-current]").textContent=info.label+(hair.startsWith("#")?" "+info.hex.toUpperCase():"");const swatch=builder.querySelector(".studio-summary i");if(swatch)swatch.style.background=info.hex;
  for(const button of builder.querySelectorAll(".hair-choice")){button.classList.toggle("selected",button.dataset.hair===hair);button.setAttribute("aria-pressed",String(button.dataset.hair===hair))}
  const colorInput=builder.querySelector("#hair-custom-color");if(colorInput)colorInput.value=info.hex;
  const hexInput=builder.querySelector("#hair-custom-hex");if(hexInput)hexInput.value=info.hex;
