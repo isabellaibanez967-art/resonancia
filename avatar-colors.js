@@ -145,6 +145,7 @@ function avatarURL(look,outfit,hair){
 function hydrateAvatarColors(root){
  for(const node of root.querySelectorAll("[data-avatar-hair]")){
   const {avatarLook,avatarOutfit,avatarHair}=node.dataset;
+  if(node.closest?.(".scene-avatar")&&+avatarLook<=1&&[0,2,3].includes(+avatarOutfit)&&typeof hydrateSceneAvatar==="function"){hydrateSceneAvatar(node);continue}
   if(avatarHair==="natural"&&+avatarLook<4){node.style.cssText=avatarStyle(+avatarLook,+avatarOutfit);node.dataset.recolored="true";continue;}
   avatarURL(+avatarLook,+avatarOutfit,avatarHair).then(url=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair){node.style.backgroundImage="url('"+url+"')";node.style.backgroundSize="100% 100%";node.style.backgroundPosition="center";node.dataset.recolored="true"}}).catch(()=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair)node.dataset.recolored="error"});
  }
