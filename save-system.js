@@ -58,7 +58,7 @@ const SaveSystem = (() => {
     ensure(Array.isArray(a)&&a.length<=8000);
     return a.map(m=>{
       ensure(object(m)&&own(MOMENTS,m.id)&&str(m.name,35)&&m.name.trim()&&int(m.look,0,LOOKS.length-1)&&int(m.outfit,0,WARDROBE.length-1)&&validHair(m.hair??"natural"));
-      ensure(m.place===undefined||str(m.place,160));const meta=MOMENTS[m.id];ensure(m.route===meta.route&&(own(ROUTES,m.route)||m.route==="seraphine"));
+      ensure(m.place===undefined||str(m.place,160));const meta=MOMENTS[m.id];ensure(m.route===meta.route&&(own(ROUTES,m.route)||m.route==="seraphine"||(meta.kind==="friendship"&&own(PERSON,m.route)&&own(CG_ROUTES,m.route))));
       return {id:m.id,route:meta.route,title:meta.title,chapter:meta.chapter,name:m.name,look:m.look,outfit:m.outfit,hair:hairOf(m.hair),...(m.place!==undefined?{place:m.place}:{})};
     });
   }
