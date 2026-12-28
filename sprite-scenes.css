@@ -91,3 +91,5 @@ body[data-stream-mode="true"][data-screen="game"] .game .pagebar{margin-top:5px}
 @keyframes res-affect{15%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -15px}}
 @media(max-width:600px){.game .stage.has-companion .scene-info{top:4px;left:4px;width:auto;max-width:54%;background:#271b32cc;padding:6px 9px}.game .stage.has-companion .scene-info p{display:none}.game .stage .scene-cast{width:100%;margin-left:0;padding-top:25px}.game .stage.has-companion .scene-cast .scene-avatar,.game .stage.has-companion .scene-cast .scenechar{height:auto;width:53%;max-width:53%;aspect-ratio:1}.game .stage:not(.has-companion) .scene-cast{margin-left:35%;width:65%}.game .stage:not(.has-companion) .scene-cast .scene-avatar{height:100%;max-width:100%}}
 @media(prefers-reduced-motion:reduce){.game .scenechar:after{animation:none!important;display:none}}
+
+.game .scene-avatar .avatar-photo[data-sprite-ready="true"]{clip-path:none!important;background-color:transparent!important}
