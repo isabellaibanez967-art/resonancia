@@ -74,3 +74,20 @@ body[data-stream-mode="true"][data-screen="game"] .game .pagebar{margin-top:5px}
 @keyframes res-surprise{0%{translate:0 4px;scale:.97}45%{translate:0 -12px;scale:1.02}100%{translate:0 0;scale:1}}
 @keyframes res-soft{0%{translate:0 -5px;opacity:.75}100%{translate:0 0;opacity:1}}
 @media(prefers-reduced-motion:reduce){.game .scenechar .portrait,.game .scene-avatar .avatar-photo{animation:none!important;translate:none!important;scale:none!important;rotate:none!important}}
+
+
+/* Campus scenery and two-person staging */
+.game:before{display:block!important;z-index:-1;opacity:1!important;background:linear-gradient(0deg,#1b142dce 0%,#1b142d44 38%,#1b142d26 85%,#1b142d66 100%),var(--scene-bg) center/cover!important}
+.game .stage .scene-cast{position:relative;display:flex;justify-content:center;align-items:flex-end;height:100%;width:76%;margin-left:24%;gap:0;isolation:isolate}
+.game .stage .scene-cast .scene-avatar,.game .stage .scene-cast .scenechar{height:100%;margin:0;aspect-ratio:1;max-width:50%}
+.game .stage:not(.has-companion) .scene-cast .scene-avatar{max-width:none}
+.game .stage.has-companion .scene-cast .scene-avatar{transform:translateX(10%);filter:drop-shadow(0 2px 8px #1a102b82);z-index:1}
+.game .stage.has-companion .scene-cast .scenechar{transform:translateX(-6%);z-index:2}
+.game .scene-info{background:#241a31db;z-index:5}
+.game[data-mood="warm"] .scenechar:after,.game[data-mood="surprise"] .scenechar:after,.game[data-mood="tense"] .scenechar:after{position:absolute;content:"";pointer-events:none;width:22px;height:22px;border-radius:50%;top:12%;right:13%;opacity:0;animation:res-affect 1.4s ease-out}
+.game[data-mood="warm"] .scenechar:after{background:radial-gradient(circle,#ffbccecc,transparent 70%);box-shadow:0 0 15px #ffd1db99}
+.game[data-mood="surprise"] .scenechar:after{background:radial-gradient(circle,#ffdf91ee,transparent 75%)}
+.game[data-mood="tense"] .scenechar:after{background:radial-gradient(circle,#f9b6a5ee,transparent 75%)}
+@keyframes res-affect{15%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -15px}}
+@media(max-width:600px){.game .stage.has-companion .scene-info{top:4px;left:4px;width:auto;max-width:54%;background:#271b32cc;padding:6px 9px}.game .stage.has-companion .scene-info p{display:none}.game .stage .scene-cast{width:100%;margin-left:0;padding-top:25px}.game .stage.has-companion .scene-cast .scene-avatar,.game .stage.has-companion .scene-cast .scenechar{height:auto;width:53%;max-width:53%;aspect-ratio:1}.game .stage:not(.has-companion) .scene-cast{margin-left:35%;width:65%}.game .stage:not(.has-companion) .scene-cast .scene-avatar{height:100%;max-width:100%}}
+@media(prefers-reduced-motion:reduce){.game .scenechar:after{animation:none!important;display:none}}
