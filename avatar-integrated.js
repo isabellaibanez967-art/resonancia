@@ -155,9 +155,9 @@ function integratedNeck(g,portrait,face,hd,N){
  g.fillStyle=grad;g.fillRect(.30*N,top*N,.40*N,N);
  const shade=g.createLinearGradient(0,top*N,0,(top+.24)*N);shade.addColorStop(0,"rgba(55,24,30,.28)");shade.addColorStop(.50,"rgba(55,24,30,.05)");shade.addColorStop(1,"rgba(255,221,196,.07)");g.fillStyle=shade;g.fillRect(.30*N,top*N,.40*N,N);g.restore();
 }
-modularAvatarTile=async function(look,outfit,hair){
+modularAvatarTile=async function(look,outfit,hair,size=AVATAR_HD_SIZE){
  try{
-  const {face,style}=modularParts(look),p=await portraitTone(face,style,hair),N=p.hd?820:640,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+  const {face,style}=modularParts(look),p=await portraitTone(face,style,hair),N=avatarResolution(size),c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   if(+outfit===0){g.drawImage(p.whole,0,0,N,N);return c;}
   const {image:cloth,bounds:cb,front,source}=await naturalGarment(+outfit);
   const fem=face===0||face===2,high=HIGH_COLLARS.has(source);
@@ -182,6 +182,6 @@ modularAvatarTile=async function(look,outfit,hair){
   sg.globalCompositeOperation="destination-in";sg.drawImage(garment,0,0);
   g.drawImage(shadow,0,0);g.drawImage(frontLayer,0,0);
   return c;
- }catch(err){console.warn("Integrated avatar unavailable; preserving existing avatar.",err);return integratedFallback(look,outfit,hair);}
+ }catch(err){console.warn("Integrated avatar unavailable; preserving existing avatar.",err);return avatarRenderSize(await integratedFallback(look,outfit,hair),size);}
 };
 

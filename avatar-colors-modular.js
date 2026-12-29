@@ -127,18 +127,27 @@ function hairTint(canvas,look,full,hair,outfit,reference){
  }
  ctx.putImageData(pixels,0,0);return canvas;
 }
-async function avatarTile(look,outfit,hair="natural"){
+const AVATAR_HD_SIZE=1080,AVATAR_THUMB_SIZE=512;
+function avatarResolution(value){return value===AVATAR_THUMB_SIZE?AVATAR_THUMB_SIZE:AVATAR_HD_SIZE;}
+function avatarRenderSize(source,size){
+ size=avatarResolution(size);if(source.width===size&&source.height===size)return source;
+ const out=makeCanvas(size,size),g=out.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+ const ratio=Math.min(size/source.width,size/source.height),w=Math.round(source.width*ratio),h=Math.round(source.height*ratio);
+ g.drawImage(source,Math.round((size-w)/2),Math.round((size-h)/2),w,h);return out;
+}
+async function avatarSourceTile(look,outfit,hair="natural",size=AVATAR_HD_SIZE){
  hair=hairOf(hair);
- if(typeof isModularLook==="function"&&isModularLook(look))return modularAvatarTile(look,outfit,hair);
+ if(typeof isModularLook==="function"&&isModularLook(look))return modularAvatarTile(look,outfit,hair,size);
  if(look>=4){const im=await loadPhoto("assets/real/avatar-style-"+look+".jpg"),canvas=cropPhoto(im,outfit,4,5);const full=hairTint(canvas,look,true,hair,outfit,outfit?cropPhoto(im,0,4,5):null);if(outfit>=4)return full;const w=Math.round(full.width*.68),h=Math.round(full.height*.68),c=makeCanvas(w,h),ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(full,(full.width-w)/2,0,w,h,0,0,w,h);return c}
  const full=outfit>=4,im=await loadPhoto("assets/real/"+(full?"closet":"avatar")+look+".jpg"),cell=full?outfit-4:outfit,grid=full?4:2;
  return hairTint(cropPhoto(im,cell,grid),look,full,hair,outfit,cell&&(full||look!==0)?cropPhoto(im,0,grid):null);
 }
-function avatarURL(look,outfit,hair){
- const key=[look,outfit,hair].join(":");
+async function avatarTile(look,outfit,hair="natural",size=AVATAR_HD_SIZE){return avatarRenderSize(await avatarSourceTile(look,outfit,hair,size),size);}
+function avatarURL(look,outfit,hair,size=AVATAR_HD_SIZE){
+ size=avatarResolution(size);const key=[look,outfit,hairOf(hair),size].join(":");
  if(!coloredCache.has(key)){
   if(coloredCache.size>=40)coloredCache.delete(coloredCache.keys().next().value);
-  const p=avatarTile(look,outfit,hair).then(c=>c.toDataURL("image/webp",.95));
+  const p=avatarTile(look,outfit,hair,size).then(c=>c.toDataURL("image/webp",size===AVATAR_HD_SIZE?.99:.94));
   coloredCache.set(key,p);p.catch(()=>coloredCache.delete(key));
  }
  return coloredCache.get(key);
@@ -147,7 +156,8 @@ function hydrateAvatarColors(root){
  for(const node of root.querySelectorAll("[data-avatar-hair]")){
   const {avatarLook,avatarOutfit,avatarHair}=node.dataset;
   if(node.closest?.(".scene-avatar")&&+avatarLook<=1&&[0,2,3].includes(+avatarOutfit)&&typeof hydrateSceneAvatar==="function"){hydrateSceneAvatar(node);continue}
-  if(avatarHair==="natural"&&+avatarLook<4){node.style.cssText=avatarStyle(+avatarLook,+avatarOutfit);node.dataset.recolored="true";continue;}
-  avatarURL(+avatarLook,+avatarOutfit,avatarHair).then(url=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair){node.style.backgroundImage="url('"+url+"')";node.style.backgroundSize="100% 100%";node.style.backgroundPosition="center";node.dataset.recolored="true"}}).catch(()=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair)node.dataset.recolored="error"});
+  const isThumb=!!node.closest?.(".catalog-button,.wardrobe-grid,.studio-catalog");
+  const size=isThumb?AVATAR_THUMB_SIZE:AVATAR_HD_SIZE;
+  avatarURL(+avatarLook,+avatarOutfit,avatarHair,size).then(url=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair){node.style.backgroundImage="url('"+url+"')";node.style.backgroundSize="100% 100%";node.style.backgroundPosition="center";node.dataset.recolored="true"}}).catch(()=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair)node.dataset.recolored="error"});
  }
 }
