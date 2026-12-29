@@ -63,16 +63,18 @@ function portraitTone(face,style,color){
    // never a connected fringe. Position is limited to the eye band.
    if(face===1&&hm<.1&&y>.31&&y<.44&&x>.32&&x<.68&&b>r+13&&g>r+5&&alpha>160){rr=clamp(r*.65+65,0,255);gg=clamp(g*.66+30,0,255);bb=b*.45;}
    p[j]=rr;p[j+1]=gg;p[j+2]=bb;
+   // Keep the original chin, then only skin inside the neck. Never retain
+   // cream cloth, gold piping or the old ruffled collar under a new outfit.
+   const hd=W>=600,edge=hd?.542:.598,neckMax=hd?.625:.676;
    let hkeep=1;
-   if(y>.565){
-    // Below the lower jaw keep naturally painted skin and the original
-    // locks; the maroon sample uniform is not part of the head.
-    let s=sm;
-    if(i%W>0&&i%W<W-1&&i>=W&&i<W*(H-1)){s=Math.max(s,skin[i-1]*.75,skin[i+1]*.75,skin[i-W]*.75,skin[i+W]*.75)}
-    const neckEnd=W>=600?.633:.648,neckStart=W>=600?.609:.618;
-    const neck=x>.37&&x<.63&&y<neckEnd?s*clamp((neckEnd-y)/(neckEnd-neckStart),0,1):0;
-    hkeep=Math.max(hm,neck);
-    if(y<(W>=600?.577:.595)&&x>.27&&x<.73)hkeep=Math.max(hkeep,clamp(((W>=600?.577:.595)-y)/.022,0,1));
+   if(y>edge){
+    const center=1-Math.min(1,Math.abs(x-.5)/.125);
+    const limit=edge+.021+.035*center;
+    const chroma=clamp((r-g-21)/13,0,1)*clamp((r-b-29)/16,0,1);
+    const neck=chroma*clamp((limit-y)/.010,0,1)*clamp((.119-Math.abs(x-.5))/.014,0,1);
+    const band=clamp((edge+.012-y)/.012,0,1);
+    hkeep=Math.max(hm,neck,band);
+    if(y>neckMax)hkeep=hm;
    }
    hp[j]=rr;hp[j+1]=gg;hp[j+2]=bb;hp[j+3]=Math.round(alpha*hkeep);
    lp[j]=rr;lp[j+1]=gg;lp[j+2]=bb;lp[j+3]=Math.round(alpha*hm);
@@ -83,25 +85,67 @@ function portraitTone(face,style,color){
  if(integratedCache.size>=28)integratedCache.delete(integratedCache.keys().next().value);
  integratedCache.set(key,task);task.catch(()=>integratedCache.delete(key));return task;
 }
-function integratedNeck(g,portrait,fit,N){
+/* Measured front neckline depths, in original garment-cell coordinates.
+   The back fabric is removed only up to the front edge, preserving collar seams. */
+const NATURAL_NECK_DEPTH=[
+ .446,.394,.405,.402,.421,.282,.527,.468,.490,.597,
+ .432,.395,.405,.585,.390,.470,.431,.300,.680,.399,
+ .425,.482,.690,.402,.421,.432,.361,.433,.502,.399,
+ .409,.389,.426,.478,.428,.365,.432,.449,.402,.546,
+ .409,.357,.365,.325,.327,.435,.485,.357,.353,.435,
+ .456,.350,.387,.405,.350,.351,.413,.420,.505,.408
+];
+const NATURAL_NECK_V=new Set([0,3,4,6,7,9,11,12,13,14,15,18,19,20,22,23,24,25,29,32,33,36,37,39,40,46,49,50,53,56,57,58,59]);
+const NATURAL_GARMENTS=new Map();
+function naturalGarment(outfit){
+ if(NATURAL_GARMENTS.has(outfit))return NATURAL_GARMENTS.get(outfit);
+ const source=outfit>=60?(outfit%2?48:36):outfit,slot=source%20,kind=source>=40?"femClothes":source>=20?"extraClothes":"clothes";
+ const task=modularLayer(kind,slot,4,5).then(raw=>{
+  const c=makeCanvas(raw.width,raw.height),g=c.getContext("2d");g.drawImage(raw,0,0);
+  const cb=layerBounds(raw),w=c.width,h=c.height,by=cb[1],depth=NATURAL_NECK_DEPTH[source],v=NATURAL_NECK_V.has(source);
+  if(outfit>=60){const shades=[[42,71,122],[88,45,119],[25,110,107]],rgb=shades[Math.floor((outfit-60)/2)]||shades[0],im=g.getImageData(0,0,w,h),p=im.data;for(let i=0;i<p.length;i+=4){if(p[i+3]<15)continue;const lum=(p[i]*.213+p[i+1]*.715+p[i+2]*.072)/255;if(lum>.72&&Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])<45)continue;const factor=.22+1.6*lum,hi=Math.max(0,(lum-.45)/.55)*.5;for(let k=0;k<3;k++)p[i+k]=clamp(rgb[k]*factor*(1-hi)+255*hi,0,255)}g.putImageData(im,0,0);}
+  const top=by+h*.027,bottom=h*depth,l=w*.394,r=w*.606,mid=w*.5;
+  // The curved edges follow the inner collar rather than cutting a generic
+  // hole through the lapels. Closed collars have only a shallow opening.
+  g.globalCompositeOperation="destination-out";g.beginPath();g.moveTo(l,by-3);g.lineTo(r,by-3);g.lineTo(r,top);
+  if(v){g.bezierCurveTo(r-w*.012,top+(bottom-top)*.55,mid+w*.024,bottom-h*.012,mid,bottom);g.bezierCurveTo(mid-w*.024,bottom-h*.012,l+w*.012,top+(bottom-top)*.55,l,top)}
+  else{g.bezierCurveTo(r-w*.005,top+(bottom-top)*.63,mid+w*.062,bottom,mid,bottom);g.bezierCurveTo(mid-w*.062,bottom,l+w*.005,top+(bottom-top)*.63,l,top)}
+  g.closePath();g.fill();g.globalCompositeOperation="source-over";
+  return {image:c,bounds:cb,front:bottom,source};
+ });NATURAL_GARMENTS.set(outfit,task);task.catch(()=>NATURAL_GARMENTS.delete(outfit));return task;
+}
+function integratedNeck(g,portrait,face,hd,N){
  const ctx=portrait.getContext("2d"),w=portrait.width,h=portrait.height;
- let rgb=[188,131,102];
- const tones=[];for(const y of [.595,.605,.612])for(const x of [.47,.50,.53]){const p=ctx.getImageData(Math.floor(w*x),Math.floor(h*y),1,1).data;if(p[3]>160&&p[0]-p[1]>16&&p[0]-p[2]>24)tones.push([p[0],p[1],p[2]])}if(tones.length){rgb=[0,1,2].map(k=>Math.round(tones.reduce((sum,t)=>sum+t[k],0)/tones.length));}
- const shade=f=>`rgb(${rgb.map(v=>Math.round(v*f)).join(",")})`,grad=g.createLinearGradient(0,.555*N,0,.88*N);grad.addColorStop(0,shade(.91));grad.addColorStop(.32,shade(.99));grad.addColorStop(1,shade(1.025));
- g.fillStyle=grad;g.beginPath();g.moveTo(.407*N,.575*N);g.lineTo(.593*N,.575*N);g.bezierCurveTo(.60*N,.68*N,.64*N,.75*N,.66*N,.9*N);g.lineTo(.34*N,.90*N);g.bezierCurveTo(.36*N,.75*N,.40*N,.68*N,.407*N,.575*N);g.closePath();g.fill();
- g.save();g.clip();const side=g.createLinearGradient(.36*N,0,.64*N,0);side.addColorStop(0,"rgba(65,26,32,.16)");side.addColorStop(.28,"rgba(65,26,32,.02)");side.addColorStop(.65,"rgba(255,227,207,.055)");side.addColorStop(1,"rgba(65,26,32,.14)");g.fillStyle=side;g.fillRect(.33*N,.55*N,.34*N,.35*N);g.restore();
+ const y=hd?.554:.611,top=hd?.503:.555;
+ const points=[.425,.455,.485,.515,.545,.575],colors=points.map(x=>{
+  const v=[];for(const dy of [-.012,-.006,0,.006]){const p=ctx.getImageData(Math.round(w*x),Math.round(h*(y+dy)),1,1).data;if(p[3]>220&&p[0]-p[1]>16&&p[0]-p[2]>24)v.push([...p]);}
+  if(!v.length){const p=ctx.getImageData(Math.round(w*.5),Math.round(h*(y-.018)),1,1).data;v.push([...p]);}
+  return [0,1,2].map(k=>Math.round(v.reduce((sum,p)=>sum+p[k],0)/v.length));
+ });
+ const half=face===0||face===2?.094:.106;
+ g.save();g.beginPath();g.moveTo((.5-half)*N,top*N);g.lineTo((.5+half)*N,top*N);
+ g.bezierCurveTo((.5+half)*N,(top+.105)*N,.665*N,.79*N,.69*N,.96*N);
+ g.lineTo(.31*N,.96*N);g.bezierCurveTo(.335*N,.79*N,(.5-half)*N,(top+.105)*N,(.5-half)*N,top*N);g.closePath();g.clip();
+ const grad=g.createLinearGradient(.38*N,0,.62*N,0);colors.forEach((rgb,i)=>grad.addColorStop(i/(colors.length-1),"rgb("+rgb.join(",")+")"));
+ g.fillStyle=grad;g.fillRect(.30*N,top*N,.40*N,N);
+ const shade=g.createLinearGradient(0,top*N,0,(top+.24)*N);shade.addColorStop(0,"rgba(55,24,30,.28)");shade.addColorStop(.50,"rgba(55,24,30,.05)");shade.addColorStop(1,"rgba(255,221,196,.07)");g.fillStyle=shade;g.fillRect(.30*N,top*N,.40*N,N);g.restore();
 }
 modularAvatarTile=async function(look,outfit,hair){
  try{
   const {face,style}=modularParts(look),p=await portraitTone(face,style,hair),N=p.hd?820:640,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   if(+outfit===0){g.drawImage(p.whole,0,0,N,N);return c;}
-  const fit=FACE_FIT[face],{image:cloth,bounds:cb}=await fittedGarmentLayer(+outfit);
-  integratedNeck(g,p.whole,fit,N);g.drawImage(p.head,0,0,N,N);
-  const high=HIGH_COLLARS.has(+outfit),width=fit.width*N,scale=width/cb[2],height=cb[3]*scale,top=clamp(fit.top-(high?.020:0)+(p.hd?.003:0),.575,.625)*N;
-  // Garment registration uses the actual alpha bounds and neckline. Long hair is reapplied in front.
-  g.drawImage(cloth,...cb,(N-width)/2,top,width,height);
-  // Repaint only long locks that are drawn naturally across the shoulders.
-  g.save();g.beginPath();g.rect(0,top,N,N-top);g.clip();g.drawImage(p.locks,0,0,N,N);g.restore();
+  const {image:cloth,bounds:cb,front,source}=await naturalGarment(+outfit);
+  const fem=face===0||face===2,high=HIGH_COLLARS.has(source);
+  const width=(fem?.925:.985)*N,scale=width/cb[2],height=cb[3]*scale;
+  const exposed=clamp((front-cb[1])/cloth.height,.025,.45);
+  const target=(p.hd?.593:.651)+(high?-.018:.016)+Math.max(0,exposed-.14)*.39;
+  const top=target*N-(front-cb[1])*scale;
+  integratedNeck(g,p.whole,face,p.hd,N);g.drawImage(p.head,0,0,N,N);
+  // Place the collar at its actual front edge; retain shoulder width and
+  // extend the lower garment to the portrait boundary if needed.
+  g.drawImage(cloth,...cb,(N-width)/2,top,width,Math.max(height,N-top));
+  g.save();g.beginPath();g.rect(0,Math.max(0,top),N,N-Math.max(0,top));g.clip();g.drawImage(p.locks,0,0,N,N);g.restore();
   return c;
  }catch(err){console.warn("Integrated avatar unavailable; preserving existing avatar.",err);return integratedFallback(look,outfit,hair);}
 };
+
