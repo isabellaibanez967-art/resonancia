@@ -3,15 +3,20 @@
 const integratedFallback=modularAvatarTile;
 const integratedCache=new Map();
 const integratedRawCache=new Map();
-const HD_AVATAR_STYLES=new Map([[0,0],[1,1],[4,2],[5,3]]);
-const HD_AVATAR_SHEETS=["assets/real/hd-avatar-fem.webp","assets/real/hd-avatar-masc.webp"];
+const HD_AVATAR_GROUPS=[
+ [["base",[0,1,4,5]],["shared",[2,3,6,7]],["extra-a",[8,9,10,11]],["fem",[12,13,16,18]],["extra-b",[14,15,17,19]],["cross-a",[20,21,22,23]],["cross-b",[24,25,26,27]],["cross-c",[28,29,30,31]]],
+ [["base",[0,1,4,5]],["shared",[2,3,6,7]],["cross-a",[8,9,10,11]],["cross-b",[12,13,16,18]],["cross-c",[14,15,17,19]],["masc",[20,21,22,23]],["extra-a",[24,25,26,27]],["extra-b",[28,29,30,31]]]
+];
+function hdAvatarSource(gender,style){const group=HD_AVATAR_GROUPS[gender].find(([,ids])=>ids.includes(style));if(!group)return null;const [suffix,ids]=group;const name=gender?"masc":"fem";return {cell:ids.indexOf(style),src:"assets/real/hd-avatar-"+name+(suffix==="base"?"":"-"+suffix)+".webp"}}
+function highDetailAvatar(face,style){return !!hdAvatarSource(face%2,style)}
 function integratedPortrait(face,style){
  const gender=face===0||face===2?0:1,atlas=gender*2+Math.floor(style/16),cell=style%16,key=atlas+":"+cell;
  if(!integratedRawCache.has(key)){
-  const hd=HD_AVATAR_STYLES.get(style),src=globalThis.RESONANCIA_PORTRAITS?.[atlas];
+  const hd=hdAvatarSource(gender,style),src=globalThis.RESONANCIA_PORTRAITS?.[atlas];
   if(!src)throw Error("Missing illustrated portrait atlas");
   const legacy=()=>loadPhoto(src).then(im=>cropPhoto(im,cell,4,4));
-  const task=hd===undefined?legacy():loadPhoto(HD_AVATAR_SHEETS[gender]).then(im=>cropPhoto(im,hd,2,2)).catch(legacy);
+  const task=hd?loadPhoto(hd.src).then(im=>{const c=cropPhoto(im,hd.cell,2,2);const g=c.getContext("2d");g.clearRect(0,0,c.width,1);g.clearRect(0,c.height-1,c.width,1);return c}).catch(legacy):legacy();
+  if(integratedRawCache.size>=20)integratedRawCache.delete(integratedRawCache.keys().next().value);
   integratedRawCache.set(key,task);task.catch(()=>integratedRawCache.delete(key));
  }
  return integratedRawCache.get(key);
@@ -52,23 +57,44 @@ function frontHairDepth(face,style,hd,x,y){
  switch(style){
   case 0: left=hd||fem;right=hd&&!fem;lo=.17;hi=.403;break;
   case 1: left=hd||fem;right=hd&&!fem;lo=.10;hi=.435;break;
+  case 2: left=!fem;lo=.12;hi=.38;break;
   case 3: case 11:left=right=true;lo=.19;hi=.405;break;
   case 5:left=right=hd||fem;lo=.245;hi=.435;break;
-  case 8:case 9:left=true;lo=.075;hi=.445;break;
+  case 8:left=fem;right=!fem;lo=.075;hi=.445;break;
+  case 9:left=true;right=!fem;lo=.075;hi=.445;break;
   case 10:left=right=true;lo=.08;hi=.425;break;
-  case 19:left=true;lo=.25;hi=.445;break;
-  case 28:left=right=fem;lo=.19;hi=.43;break;
+  case 12:left=right=!fem;lo=.18;hi=.40;break;
+  case 14:case 15:left=right=true;lo=.16;hi=.435;break;
+  case 18:left=true;right=!fem;lo=.16;hi=.445;break;
+  case 19:left=fem;right=!fem;lo=.16;hi=.445;break;
+  case 21:left=fem;lo=.14;hi=.43;break;
+  case 25:left=right=true;lo=.15;hi=.40;break;
+  case 28:left=true;right=!fem;lo=.19;hi=.43;break;
   default:return 0;
  }
  const feather=.023,band=t=>clamp((t-lo)/feather,0,1)*clamp((hi-t)/feather,0,1);
  const start=hd?.535:.60;
  return Math.max(left?band(x):0,right?band(1-x):0)*clamp((y-start)/.05,0,1);
 }
+// Register the neckline to actual painted skin in the source, not to a single
+// neckline coordinate for every hairstyle. Robust median keeps side strands out.
+function portraitNeckOffset(src,pixels){
+ const w=src.width,h=src.height,p=pixels.data,hd=w>=600,base=hd?.605:.659,levels=[];
+ for(const x of [.465,.485,.50,.515,.535]){
+  let last=0,breaks=0;for(let y=hd?.48:.53;y<=(hd?.68:.73);y+=.003){
+   const i=(Math.min(h-1,Math.round(y*h))*w+Math.round(x*w))*4;
+   const r=p[i],g=p[i+1],b=p[i+2],skin=p[i+3]>210&&r-g>19&&r-b>28&&r>95;
+   if(skin){last=y;breaks=0}else if(last&&++breaks>=5)break;
+  }
+  if(last>base-.045&&last<base+.045)levels.push(last);
+ }
+ if(levels.length<3)return 0;levels.sort((x,y)=>x-y);return clamp(levels[Math.floor(levels.length/2)]-base,-.020,.020);
+}
 function portraitTone(face,style,color){
  const key=face+":"+style+":"+hairOf(color);
  if(integratedCache.has(key))return integratedCache.get(key);
  const task=integratedPortrait(face,style).then(src=>{
-  const W=src.width,H=src.height,{pixels,hair,skin}=portraitMasks(src),p=pixels.data;
+  const W=src.width,H=src.height,{pixels,hair,skin}=portraitMasks(src),p=pixels.data,neckOffset=portraitNeckOffset(src,pixels);
   const whole=makeCanvas(W,H),head=makeCanvas(W,H),locks=makeCanvas(W,H),wg=whole.getContext("2d"),hg=head.getContext("2d"),lg=locks.getContext("2d");
   const headPixels=hg.createImageData(W,H),locksPixels=lg.createImageData(W,H),hp=headPixels.data,lp=locksPixels.data;
   const rgb=hairInfo(color).rgb||[106,65,48],tone=face===2?[.70,.62,.56]:face===1?[.92,.85,.78]:[1,1,1];
@@ -86,7 +112,7 @@ function portraitTone(face,style,color){
    p[j]=rr;p[j+1]=gg;p[j+2]=bb;
    // Keep the original chin, then only skin inside the neck. Never retain
    // cream cloth, gold piping or the old ruffled collar under a new outfit.
-   const hd=W>=600,edge=hd?.542:.598,neckMax=hd?.625:.676;
+   const hd=W>=600,edge=(hd?.542:.598)+neckOffset*.65,neckMax=(hd?.625:.676)+neckOffset;
    let hkeep=1;
    if(y>edge){
     const center=1-Math.min(1,Math.abs(x-.5)/.125);
@@ -105,9 +131,9 @@ function portraitTone(face,style,color){
    lp[j]=rr;lp[j+1]=gg;lp[j+2]=bb;lp[j+3]=Math.round(alpha*hm*frontHairDepth(face,style,W>=600,x,y));
   }
   wg.putImageData(pixels,0,0);hg.putImageData(headPixels,0,0);lg.putImageData(locksPixels,0,0);
-  return {whole,head,locks,hd:W>=600};
+  return {whole,head,locks,hd:W>=600,neckOffset};
  });
- if(integratedCache.size>=28)integratedCache.delete(integratedCache.keys().next().value);
+ if(integratedCache.size>=12)integratedCache.delete(integratedCache.keys().next().value);
  integratedCache.set(key,task);task.catch(()=>integratedCache.delete(key));return task;
 }
 /* Measured front neckline depths, in original garment-cell coordinates.
@@ -166,11 +192,12 @@ function naturalGarment(outfit){
 // placing a fixed rectangular shirt below the head. Portraits have subtly
 // different shoulder heights and widths even within a face collection.
 function shoulderLandmarks(p,face){
+ if(p.landmarks)return p.landmarks;
  const c=p.whole,w=c.width,h=c.height,d=c.getContext("2d").getImageData(0,0,w,h).data;
  const alpha=(x,y)=>d[(Math.round(y*(h-1))*w+Math.round(x*(w-1)))*4+3];
  const side=x=>{for(let y=.60;y<.88;y+=.006){if(alpha(x,y)>180&&alpha(x,y+.028)>180&&alpha(x,y+.052)>180)return y;}return p.hd?.72:.76;};
  const ys=[.10,.13,.16,.84,.87,.90].map(side).sort((a,b)=>a-b),shoulder=(ys[2]+ys[3])/2;
- const fem=face===0||face===2;return {width:fem?.925:.985,shoulder:clamp(shoulder,p.hd?.675:.70,p.hd?.76:.80)};
+ const fem=face===0||face===2;return p.landmarks={width:fem?.925:.985,shoulder:clamp(shoulder,p.hd?.675:.70,p.hd?.76:.80)};
 }
 function garmentShoulder(raw,cb){
  const w=raw.width,h=raw.height,d=raw.getContext("2d").getImageData(0,0,w,h).data;
@@ -200,9 +227,9 @@ function cohesiveGarment(garment,p,N){
  g.globalCompositeOperation="source-atop";
  const light=g.createLinearGradient(.12*N,.53*N,.88*N,N);light.addColorStop(0,"rgba(255,225,211,.065)");light.addColorStop(.48,"rgba(255,225,211,0)");light.addColorStop(1,"rgba(49,26,47,.09)");g.fillStyle=light;g.fillRect(0,0,N,N);g.globalCompositeOperation="source-over";return result;
 }
-function integratedNeck(g,portrait,face,hd,N){
+function integratedNeck(g,portrait,face,hd,N,offset=0){
  const ctx=portrait.getContext("2d"),w=portrait.width,h=portrait.height;
- const y=hd?.554:.611,top=hd?.503:.555;
+ const y=(hd?.554:.611)+offset*.6,top=(hd?.503:.555)+offset*.6;
  const points=[.425,.455,.485,.515,.545,.575],colors=points.map(x=>{
   const v=[];for(const dy of [-.012,-.006,0,.006]){const p=ctx.getImageData(Math.round(w*x),Math.round(h*(y+dy)),1,1).data;if(p[3]>220&&p[0]-p[1]>16&&p[0]-p[2]>24)v.push([...p]);}
   if(!v.length){const p=ctx.getImageData(Math.round(w*.5),Math.round(h*(y-.018)),1,1).data;v.push([...p]);}
@@ -224,9 +251,9 @@ modularAvatarTile=async function(look,outfit,hair,size=AVATAR_HD_SIZE){
   const high=HIGH_COLLARS.has(source),landmark=shoulderLandmarks(p,face);
   const width=landmark.width*N,scale=width/cb[2];
   const exposed=clamp((front-cb[1])/cloth.height,.025,.45);
-  const target=(p.hd?.593:.651)+(high?-.018:.016)+Math.max(0,exposed-.14)*.39;
+  const target=(p.hd?.593:.651)+(p.neckOffset||0)+(high?-.018:.016)+Math.max(0,exposed-.14)*.34;
   const top=target*N-(front-cb[1])*scale;
-  integratedNeck(g,p.whole,face,p.hd,N);g.drawImage(p.head,0,0,N,N);
+  integratedNeck(g,p.whole,face,p.hd,N,p.neckOffset);g.drawImage(p.head,0,0,N,N);
   // Place the collar at its actual front edge; retain shoulder width and
   // extend the lower garment to the portrait boundary if needed.
   const rawGarment=makeCanvas(N,N),gg=rawGarment.getContext("2d");

@@ -6,7 +6,11 @@ const WARDROBE=["Uniforme de Resonancia","Casual marfil","Rebelde nocturno","Gal
 const COOP_OUTFITS=new Set([60,61,62,63,64,65]);
 const OUTFIT_FEMININE=new Set([13,26,27,32,37,61,63,65,...Array.from({length:20},(_,i)=>40+i)]);
 const OUTFIT_MASCULINE=new Set([60,62,64,3,7,12,14,19,20,23,24,25,29,30,33,34,36,39]);
-function outfitForPronouns(i,pronouns){return pronouns==="Ella"?!OUTFIT_MASCULINE.has(i):pronouns==="Él"?!OUTFIT_FEMININE.has(i):true}
+function outfitCategory(i){return OUTFIT_FEMININE.has(i)?"feminine":OUTFIT_MASCULINE.has(i)?"masculine":"shared"}
+function outfitForPronouns(i,pronouns){const category=outfitCategory(i);return category==="shared"||pronouns==="Ella"&&category==="feminine"||pronouns==="Él"&&category==="masculine"||!["Ella","Él"].includes(pronouns)}
+function outfitCategoryLabel(category){return ({feminine:"Moda femenina",masculine:"Moda masculina",shared:"Moda unisex"})[category]||"Vestuario"}
+function wardrobeSections(pronouns){return pronouns==="Ella"?["feminine","shared"]:pronouns==="Él"?["masculine","shared"]:["feminine","masculine","shared"]}
+function groupedWardrobeMarkup(items,pronouns,card){return wardrobeSections(pronouns).map(category=>{const ids=items.filter(i=>outfitCategory(i)===category);return ids.length?'<section class="wardrobe-section" aria-label="'+outfitCategoryLabel(category)+'"><h3 class="wardrobe-category">'+outfitCategoryLabel(category)+' <small>('+ids.length+')</small></h3><div class="wardrobe-grid studio-catalog">'+ids.map(card).join("")+'</div></section>':""}).join("")||'<p class="muted">No hay conjuntos de esta selección.</p>'}
 function outfitForLook(i,look){return i<ORIGINAL_OUTFIT_COUNT||isModularLook(look)}
 function wardrobeChoices(look,pronouns){return WARDROBE.map((_,i)=>i).filter(i=>outfitForLook(i,look)&&outfitForPronouns(i,pronouns))}
 const LOOKS=["Rizos largos","Melena corta","Ondas cortas","Cabello corto","Plateado astral","Pelirroja bohemia","Violeta rebelde","Rosa con gafas","Pastel multicolor","Melena violeta","Castaño académico"];
