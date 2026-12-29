@@ -31,7 +31,9 @@ function portraitMasks(src,face=0){
  for(let i=0;i<N;i++){
   const j=i*4,r=p[j],v=p[j+1],b=p[j+2],x=(i%W)/W,y=Math.floor(i/W)/H;
   if(p[j+3]<15){key[i]=-255;continue;}
-  const k=Math.min(v,b)-r;key[i]=k;
+  // Antialiasing mixes teal with warm skin (green can remain dominant
+  // although blue falls slightly below red). Include that fringe chroma.
+  const k=Math.max(Math.min(v,b)-r,v-r>=4&&b>=r-18?Math.min(v-r,b-r+18)-1:-255);key[i]=k;
   if(x>.22&&x<.78&&y>.15&&y<.72)skin[i]=clamp((r-v-13)/16,0,1)*clamp((r-b-24)/17,0,1)*clamp((r-62)/55,0,1);
   eye[i]=male&&y>.293&&y<.445&&((x>.285&&x<.443)||(x>.557&&x<.715))?1:0;
   // The blue iris has a cooler, less saturated key than the teal strands.
