@@ -23,7 +23,7 @@ function portraitMasks(src){
  // the painter's original luminance; only select the connected hair pixels.
  const score=new Float32Array(W*H);
  for(let i=0;i<W*H;i++){const j=i*4,r=p[j],v=p[j+1],b=p[j+2],x=(i%W)/W,y=Math.floor(i/W)/H;if(p[j+3]<15)continue;
-  score[i]=clamp((Math.min(v,b)-r-1)/7,0,1);
+  score[i]=clamp((Math.min(v,b)-r+1)/6,0,1);
   if(x>.22&&x<.78&&y>.15&&y<.72)skin[i]=clamp((r-v-13)/16,0,1)*clamp((r-b-24)/17,0,1)*clamp((r-62)/55,0,1);
  }
  let a=0,z=0;
@@ -35,6 +35,12 @@ function portraitMasks(src){
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(hair[i]===0&&score[i]>.05){
   const m=Math.max(hair[i-1],hair[i+1],hair[i-W],hair[i+W]);hair[i]=Math.min(score[i],m*.6);
  }}
+ // Catch fine teal fringe strands disconnected by very dark linework, but preserve iris pixels.
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,j=i*4,xx=x/W,yy=y/H;if(p[j+3]<12||score[i]<.33)continue;
+  const eyeBand=xx>.30&&xx<.70&&yy>.295&&yy<.43;
+  const near=Math.max(hair[i-1],hair[i+1],hair[i-W],hair[i+W]);
+  if(!eyeBand||near>.60)hair[i]=Math.max(hair[i],Math.min(score[i]*1.25,eyeBand?near*.9:1));
+ }
  return {pixels,hair,skin};
 }
 function portraitTone(face,style,color){
@@ -63,9 +69,10 @@ function portraitTone(face,style,color){
     // locks; the maroon sample uniform is not part of the head.
     let s=sm;
     if(i%W>0&&i%W<W-1&&i>=W&&i<W*(H-1)){s=Math.max(s,skin[i-1]*.75,skin[i+1]*.75,skin[i-W]*.75,skin[i+W]*.75)}
-    const neck=x>.36&&x<.64&&y<.685?s:0;
+    const neckEnd=W>=600?.633:.648,neckStart=W>=600?.609:.618;
+    const neck=x>.37&&x<.63&&y<neckEnd?s*clamp((neckEnd-y)/(neckEnd-neckStart),0,1):0;
     hkeep=Math.max(hm,neck);
-    if(y<.595&&x>.27&&x<.73)hkeep=Math.max(hkeep,clamp((.595-y)/.030,0,1));
+    if(y<(W>=600?.577:.595)&&x>.27&&x<.73)hkeep=Math.max(hkeep,clamp(((W>=600?.577:.595)-y)/.022,0,1));
    }
    hp[j]=rr;hp[j+1]=gg;hp[j+2]=bb;hp[j+3]=Math.round(alpha*hkeep);
    lp[j]=rr;lp[j+1]=gg;lp[j+2]=bb;lp[j+3]=Math.round(alpha*hm);
@@ -79,16 +86,17 @@ function portraitTone(face,style,color){
 function integratedNeck(g,portrait,fit,N){
  const ctx=portrait.getContext("2d"),w=portrait.width,h=portrait.height;
  let rgb=[188,131,102];
- for(let y of [.57,.58,.60,.62]){const p=ctx.getImageData(Math.floor(w*.5),Math.floor(h*y),1,1).data;if(p[3]>160&&p[0]-p[1]>16){rgb=[p[0],p[1],p[2]];break;}}
- const shade=f=>`rgb(${rgb.map(v=>Math.round(v*f)).join(",")})`,grad=g.createLinearGradient(0,.59*N,0,.88*N);grad.addColorStop(0,shade(.82));grad.addColorStop(.45,shade(1));grad.addColorStop(1,shade(.94));
+ const tones=[];for(const y of [.595,.605,.612])for(const x of [.47,.50,.53]){const p=ctx.getImageData(Math.floor(w*x),Math.floor(h*y),1,1).data;if(p[3]>160&&p[0]-p[1]>16&&p[0]-p[2]>24)tones.push([p[0],p[1],p[2]])}if(tones.length){rgb=[0,1,2].map(k=>Math.round(tones.reduce((sum,t)=>sum+t[k],0)/tones.length));}
+ const shade=f=>`rgb(${rgb.map(v=>Math.round(v*f)).join(",")})`,grad=g.createLinearGradient(0,.555*N,0,.88*N);grad.addColorStop(0,shade(.91));grad.addColorStop(.32,shade(.99));grad.addColorStop(1,shade(1.025));
  g.fillStyle=grad;g.beginPath();g.moveTo(.407*N,.575*N);g.lineTo(.593*N,.575*N);g.bezierCurveTo(.60*N,.68*N,.64*N,.75*N,.66*N,.9*N);g.lineTo(.34*N,.90*N);g.bezierCurveTo(.36*N,.75*N,.40*N,.68*N,.407*N,.575*N);g.closePath();g.fill();
+ g.save();g.clip();const side=g.createLinearGradient(.36*N,0,.64*N,0);side.addColorStop(0,"rgba(65,26,32,.16)");side.addColorStop(.28,"rgba(65,26,32,.02)");side.addColorStop(.65,"rgba(255,227,207,.055)");side.addColorStop(1,"rgba(65,26,32,.14)");g.fillStyle=side;g.fillRect(.33*N,.55*N,.34*N,.35*N);g.restore();
 }
 modularAvatarTile=async function(look,outfit,hair){
  try{
   const {face,style}=modularParts(look),p=await portraitTone(face,style,hair),N=p.hd?820:640,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   if(+outfit===0){g.drawImage(p.whole,0,0,N,N);return c;}
   const fit=FACE_FIT[face],{image:cloth,bounds:cb}=await fittedGarmentLayer(+outfit);
-  integratedNeck(g,p.head,fit,N);g.drawImage(p.head,0,0,N,N);
+  integratedNeck(g,p.whole,fit,N);g.drawImage(p.head,0,0,N,N);
   const high=HIGH_COLLARS.has(+outfit),width=fit.width*N,scale=width/cb[2],height=cb[3]*scale,top=clamp(fit.top-(high?.020:0)+(p.hd?.003:0),.575,.625)*N;
   // Garment registration uses the actual alpha bounds and neckline. Long hair is reapplied in front.
   g.drawImage(cloth,...cb,(N-width)/2,top,width,height);

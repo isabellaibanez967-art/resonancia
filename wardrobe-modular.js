@@ -1,10 +1,11 @@
 /* Catálogo original. Cada combinación es una fotografía de vestuario, no un dibujo. */
-const WARDROBE=["Uniforme de Resonancia","Casual marfil","Rebelde nocturno","Gala carmesí","Cárdigan burdeos","Cuello alto negro","Camisa celeste","Blazer ciruela","Chaqueta oliva","Lino claro","Denim","Gabardina crema","Tweed académico","Seda rosa","Terciopelo esmeralda","Uniforme plata","Chaqueta universitaria","Gótico negro","Pijama violeta","Gala negra y oro","Uniforme azul y oro","Varsity celeste","Cárdigan crema trenzado","Gala ciruela bordada","Gótico plata","Traje musgo","Blusa de encaje marfil","Cárdigan rosa pastel","Denim con capucha","Gala blanca","Punk carmesí","Suéter lavanda","Blusa menta","Gala rosa dorada","Biker carbón","Abrigo burdeos","Gala de las estrellas","Seda esmeralda","Suéter amarillo","Uniforme lunar","Uniforme con lazo","Vestido lavanda bordado","Blusa rosa perlada","Vestido gótico de terciopelo","Vestido carmesí de gala","Blusa marinera celeste","Vestido turquesa y oro","Cárdigan marfil de encaje","Vestido estelar","Blusa de seda rosa","Blazer con pañuelo","Cárdigan botánico","Vestido champán","Uniforme zafiro","Chaqueta invernal blanca","Blusa gótica ciruela","Blusa amarilla de verano","Cárdigan rosa académico","Vestido esmeralda","Vestido lunar de plata"];
+const WARDROBE=["Uniforme de Resonancia","Casual marfil","Rebelde nocturno","Gala carmesí","Cárdigan burdeos","Cuello alto negro","Camisa celeste","Blazer ciruela","Chaqueta oliva","Lino claro","Denim","Gabardina crema","Tweed académico","Seda rosa","Terciopelo esmeralda","Uniforme plata","Chaqueta universitaria","Gótico negro","Pijama violeta","Gala negra y oro","Uniforme azul y oro","Varsity celeste","Cárdigan crema trenzado","Gala ciruela bordada","Gótico plata","Traje musgo","Blusa de encaje marfil","Cárdigan rosa pastel","Denim con capucha","Gala blanca","Punk carmesí","Suéter lavanda","Blusa menta","Gala rosa dorada","Biker carbón","Abrigo burdeos","Gala de las estrellas","Seda esmeralda","Suéter amarillo","Uniforme lunar","Uniforme con lazo","Vestido lavanda bordado","Blusa rosa perlada","Vestido gótico de terciopelo","Vestido carmesí de gala","Blusa marinera celeste","Vestido turquesa y oro","Cárdigan marfil de encaje","Vestido estelar","Blusa de seda rosa","Blazer con pañuelo","Cárdigan botánico","Vestido champán","Uniforme zafiro","Chaqueta invernal blanca","Blusa gótica ciruela","Blusa amarilla de verano","Cárdigan rosa académico","Vestido esmeralda","Vestido lunar de plata","Gala del pacto azul","Vestido del pacto azul","Gala del eco violeta","Vestido del eco violeta","Gala del archivo esmeralda","Vestido del archivo esmeralda"];
 
 // The pronoun chooses the initial wardrobe selection; staples are shared.
 // Neutral pronouns make the entire compatible catalog available.
-const OUTFIT_FEMININE=new Set([13,26,27,32,37,...Array.from({length:20},(_,i)=>40+i)]);
-const OUTFIT_MASCULINE=new Set([3,7,12,14,19,20,23,24,25,29,30,33,34,36,39]);
+const COOP_OUTFITS=new Set([60,61,62,63,64,65]);
+const OUTFIT_FEMININE=new Set([13,26,27,32,37,61,63,65,...Array.from({length:20},(_,i)=>40+i)]);
+const OUTFIT_MASCULINE=new Set([60,62,64,3,7,12,14,19,20,23,24,25,29,30,33,34,36,39]);
 function outfitForPronouns(i,pronouns){return pronouns==="Ella"?!OUTFIT_MASCULINE.has(i):pronouns==="Él"?!OUTFIT_FEMININE.has(i):true}
 function outfitForLook(i,look){return i<ORIGINAL_OUTFIT_COUNT||isModularLook(look)}
 function wardrobeChoices(look,pronouns){return WARDROBE.map((_,i)=>i).filter(i=>outfitForLook(i,look)&&outfitForPronouns(i,pronouns))}
@@ -52,6 +53,7 @@ async function composeMemory(m){
  ]);
  g.fillStyle="#23192d";g.fillRect(0,0,w,h);
  if(backdrop)memoryCover(g,backdrop,w,h);
+ if(MOMENTS[m.id]?.kind==="coop"){const aura=g.createRadialGradient(w*.5,h*.33,40,w*.5,h*.33,w*.55);aura.addColorStop(0,"rgba(255,220,155,.23)");aura.addColorStop(1,"rgba(105,75,164,.04)");g.fillStyle=aura;g.fillRect(0,0,w,h);}
  const wash=g.createLinearGradient(0,0,w,h);wash.addColorStop(0,"rgba(42,26,66,.23)");wash.addColorStop(.55,"rgba(33,18,36,.08)");wash.addColorStop(1,"rgba(155,87,74,.22)");g.fillStyle=wash;g.fillRect(0,0,w,h);
  if(pair){const p=cropPhoto(pair,m.look,2,2);g.save();g.beginPath();g.rect(0,0,w,h);g.clip();memoryCover(g,p,w,h);g.restore();}
  else{

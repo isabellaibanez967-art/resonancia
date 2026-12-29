@@ -3,8 +3,11 @@ const ISA_TUTORIAL_KEY="resonancia.isa.tutorial.v1";
 const ISA_LESSONS=[
  {title:"¡Bienvenida a Resonancia!",text:"Soy Isa, la creadora de este mundo. Gracias por abrir mi juego. Acá vas a vivir tu propia historia en una academia de magia, secretos y romance. No hay una sola manera correcta de vivirla.",icon:"✦"},
  {title:"Tu personaje, tus reglas",text:"Elegí tu nombre, pronombres, rostro, peinado, color de cabello y ropa. Después podés cambiar tu apariencia desde el Vestidor. Tu nombre aparecerá en las conversaciones.",icon:"◇"},
+ {title:"Los Pilares de Resonancia",text:"Los ocho Pilares son las comunidades académicas que cuidan diferentes formas de conocimiento y poder. No necesitás elegir uno para jugar: aparecen en las clases, los personajes, las misiones y los misterios que vas a investigar.",icon:"✧",pillars:true},
+ {title:"Un secreto bajo la Cúpula",text:"Los Pilares colaboran, compiten y protegen sus archivos. Durante la historia vas a descubrir por qué la academia guarda secretos y cómo tus decisiones pueden unir o separar a sus estudiantes. Hay rumores sobre Nexum, un nombre que todavía no todos se atreven a pronunciar. Descubrilo jugando.",icon:"✦"},
  {title:"Recorré la academia",text:"Leé los diálogos y avanzá a tu ritmo. Cuando cambie el escenario, elegí una zona del campus para llegar a tu destino. Explorá los lugares, hacé misiones y conocé estudiantes sin apuro.",icon:"♧"},
- {title:"Cada decisión importa",text:"Las respuestas cambian la afinidad, la confianza y algunos desenlaces. Las rutas se descubren durante la historia. Algunos momentos desbloquean recuerdos que aparecen en pantalla y se guardan en tu Álbum con tu apariencia.",icon:"♡"},
+ {title:"Cada decisión importa",text:"Las respuestas cambian la afinidad, la confianza y algunos desenlaces. Elegí tu ruta al comenzar. El vínculo evoluciona según tus respuestas. Algunos momentos desbloquean recuerdos que aparecen en pantalla y se guardan en tu Álbum con tu apariencia.",icon:"♡"},
+ {title:"Investiguen en equipo",text:"Invitá a otra persona al menú Equipo. Usen el mismo código, elegí A y pedile que elija B. Cada expediente contiene pistas distintas. Combinen sus descubrimientos para ganar prendas y recuerdos que no se compran en la boutique.",icon:"♧"},
  {title:"Lúmenes, regalos y guardados",text:"Ganá Lúmenes jugando, completando capítulos y participando en eventos. Usalos en la Boutique. A veces volveré con regalos de mi parte. Tu partida se guarda en este navegador; desde Guardados podés descargar una copia.",icon:"✧"}
 ];
 const ISA_GIFTS=[
@@ -48,10 +51,12 @@ function isaOpen(){
  isaDialog.addEventListener("close",()=>{isaDialog.remove();isaDialog=null;if(isaFocus?.isConnected)isaFocus.focus()});
  return true;
 }
+function isaPillarList(){return '<div class="isa-pillar-grid">'+PILLARS.map(([name,desc])=>'<div><strong>'+safe(name)+'</strong><small>'+safe(desc)+'</small></div>').join("")+'</div>'}
+function isaShowPillars(){if(!isaOpen())return;isaSetPanel({title:"Los Pilares de Resonancia",text:"Soy Isa. Los Pilares organizan la vida académica y cada uno protege un conocimiento diferente. Forman parte de tus misiones, tus amistades y el misterio de la Cúpula. No tenés que seleccionar uno para empezar.",body:isaPillarList()+'<p>Hay rumores sobre un noveno Pilar: Nexum. Descubrí su significado en la historia.</p>',actions:'<button class="isa-primary" data-isa="close">Entendido</button>'});isaDialog.addEventListener("click",e=>{if(e.target.closest("[data-isa]")?.dataset.isa==="close")isaDialog.close()});isaDialog.showModal()}
 function isaShowTutorial(){
  if(!isaOpen())return;
  isaLesson=0;isaDialog.addEventListener("cancel",isaMarkSeen);
- const draw=()=>{const l=ISA_LESSONS[isaLesson];isaSetPanel({title:l.title,text:l.text,icon:l.icon,step:"Guía de inicio · "+(isaLesson+1)+" de "+ISA_LESSONS.length,body:'<div class="isa-progress" aria-label="Progreso">'+ISA_LESSONS.map((_,i)=>'<span class="'+(i<=isaLesson?"on":"")+'"></span>').join("")+'</div>',actions:'<button class="isa-secondary" data-isa="skip">Saltar guía</button>'+(isaLesson?'<button class="isa-secondary" data-isa="back">Anterior</button>':'')+'<button class="isa-primary" data-isa="next">'+(isaLesson===ISA_LESSONS.length-1?"¡Vamos!":"Continuar")+'</button>'})};
+ const draw=()=>{const l=ISA_LESSONS[isaLesson];isaSetPanel({title:l.title,text:l.text,icon:l.icon,step:"Guía de inicio · "+(isaLesson+1)+" de "+ISA_LESSONS.length,body:(l.pillars?isaPillarList():"")+'<div class="isa-progress" aria-label="Progreso">'+ISA_LESSONS.map((_,i)=>'<span class="'+(i<=isaLesson?"on":"")+'"></span>').join("")+'</div>',actions:'<button class="isa-secondary" data-isa="skip">Saltar guía</button>'+(isaLesson?'<button class="isa-secondary" data-isa="back">Anterior</button>':'')+'<button class="isa-primary" data-isa="next">'+(isaLesson===ISA_LESSONS.length-1?"¡Vamos!":"Continuar")+'</button>'})};
  draw();isaDialog.addEventListener("click",e=>{const action=e.target.closest("[data-isa]")?.dataset.isa;if(action==="back"){isaLesson--;draw()}else if(action==="next"&&isaLesson<ISA_LESSONS.length-1){isaLesson++;draw()}else if(action==="next"||action==="skip"){isaMarkSeen();isaDialog.close();}});
  isaDialog.showModal();
 }
@@ -65,7 +70,7 @@ function isaShowGift(g){
 function isaRefresh(){
  const header=app.querySelector(".ot-account");if(header&&!header.querySelector("[data-isa-guide]")){
  const b=document.createElement("button");b.type="button";b.className="ot-utility isa-guide-button";b.dataset.isaGuide="1";b.title="Guía de Isa y regalos";b.innerHTML='<span aria-hidden="true">'+(isaPendingGift()?"🎁":"✧")+'</span> Isa';b.addEventListener("click",()=>{const g=isaPendingGift();if(g)isaShowGift(g);else isaShowTutorial()});header.prepend(b);
- const help=document.createElement("button");help.type="button";help.className="ot-utility isa-help-button";help.textContent="Guía";help.title="Volver a leer el tutorial";help.addEventListener("click",isaShowTutorial);header.append(help);
+ const help=document.createElement("button");help.type="button";help.className="ot-utility isa-help-button";help.textContent="Guía";help.title="Volver a leer el tutorial";help.addEventListener("click",isaShowTutorial);header.append(help);const pillars=document.createElement('button');pillars.type='button';pillars.className='ot-utility';pillars.textContent='Pilares';pillars.title='Isa explica los Pilares';pillars.addEventListener('click',isaShowPillars);header.append(pillars);
  }
  clearTimeout(isaTimer);
  isaTimer=setTimeout(()=>{
