@@ -81,14 +81,14 @@ function isaShowGift(g){
 }
 function isaRefresh(){
  const header=app.querySelector(".ot-account");if(header&&!header.querySelector("[data-isa-guide]")){
- const b=document.createElement("button");b.type="button";b.className="ot-utility isa-guide-button";b.dataset.isaGuide="1";b.title="Guía de Isa y regalos";b.innerHTML='<span aria-hidden="true">'+(isaPendingGift()?"🎁":"✧")+'</span> Isa';b.addEventListener("click",()=>{const g=isaPendingGift();if(g)isaShowGift(g);else isaShowTutorial()});header.prepend(b);
- const help=document.createElement("button");help.type="button";help.className="ot-utility isa-help-button";help.textContent="Guía";help.title="Volver a leer el tutorial";help.addEventListener("click",()=>isaShowTutorial());header.append(help);const pillars=document.createElement('button');pillars.type='button';pillars.className='ot-utility';pillars.textContent='Pilares';pillars.title='Isa explica los Pilares';pillars.addEventListener('click',isaShowPillars);header.append(pillars);
+ const help=document.createElement("button");help.type="button";help.className="ot-utility isa-help-button";help.dataset.isaGuide="1";help.textContent="Guía de Isa";help.title="Tutorial opcional y novedades";help.addEventListener("click",()=>isaShowTutorial());header.append(help);
+ const gift=isaPendingGift();if(gift){const b=document.createElement("button");b.type="button";b.className="ot-utility isa-guide-button";b.title="Abrir regalo de Isa";b.innerHTML='<span aria-hidden="true">🎁</span> Regalo';b.addEventListener("click",()=>isaShowGift(isaPendingGift()));header.prepend(b);}
+ const pillars=document.createElement("button");pillars.type="button";pillars.className="ot-utility";pillars.textContent="Pilares";pillars.title="Isa explica los Pilares";pillars.addEventListener("click",isaShowPillars);header.append(pillars);
  }
  clearTimeout(isaTimer);
  isaTimer=setTimeout(()=>{
  if(document.querySelector("dialog[open]"))return;
- if(!state&&!isaSeenSession&&screen==="home"){isaShowTutorial();return}
- if(!isaNewsSession&&["home","game","campus"].includes(screen)){isaShowTutorial("news");return}
+ // Guides never open on their own. Gifts retain their usual arrival behavior.
  if(!state||!["home","game","campus"].includes(screen))return;
  const gift=isaPendingGift();
  const visitKey=state.name+"|"+isaChapter();
