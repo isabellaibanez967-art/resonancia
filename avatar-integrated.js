@@ -21,32 +21,61 @@ function integratedPortrait(face,style){
  }
  return integratedRawCache.get(key);
 }
-function portraitMasks(src){
- const W=src.width,H=src.height,g=src.getContext("2d"),pixels=g.getImageData(0,0,W,H),p=pixels.data;
- const hair=new Float32Array(W*H),skin=new Float32Array(W*H),seen=new Uint8Array(W*H),queue=new Int32Array(W*H);
- // The production atlases were drawn with a saturated teal hair key. Keep
- // the painter's original luminance; only select the connected hair pixels.
- const score=new Float32Array(W*H);
- for(let i=0;i<W*H;i++){const j=i*4,r=p[j],v=p[j+1],b=p[j+2],x=(i%W)/W,y=Math.floor(i/W)/H;if(p[j+3]<15)continue;
-  score[i]=clamp((Math.min(v,b)-r+1)/6,0,1);
-  if(x>.22&&x<.78&&y>.15&&y<.72)skin[i]=clamp((r-v-13)/16,0,1)*clamp((r-b-24)/17,0,1)*clamp((r-62)/55,0,1);
- }
+function portraitMasks(src,face=0){
+ const W=src.width,H=src.height,g=src.getContext("2d"),pixels=g.getImageData(0,0,W,H),p=pixels.data,N=W*H;
+ const hair=new Float32Array(N),skin=new Float32Array(N),key=new Int16Array(N),eye=new Uint8Array(N),queue=new Int32Array(N),dist=new Uint16Array(N);
+ const male=face===1||face===3;
+ // Hair is painted teal as a chroma key. Female source eyes are warm brown;
+ // only the actual iris zones of the male source need a protected mask.
  let a=0,z=0;
- for(let y=0;y<Math.floor(H*.29);y++)for(let x=0;x<W;x++){const i=y*W+x;if(score[i]>.42&&!seen[i]){queue[z++]=i;seen[i]=1;}}
- while(a<z){const i=queue[a++],x=i%W;hair[i]=score[i];
-  for(const n of [x?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(n<0||n>=W*H||seen[n]||score[n]<.09)continue;seen[n]=1;queue[z++]=n;}
+ for(let i=0;i<N;i++){
+  const j=i*4,r=p[j],v=p[j+1],b=p[j+2],x=(i%W)/W,y=Math.floor(i/W)/H;
+  if(p[j+3]<15){key[i]=-255;continue;}
+  const k=Math.min(v,b)-r;key[i]=k;
+  if(x>.22&&x<.78&&y>.15&&y<.72)skin[i]=clamp((r-v-13)/16,0,1)*clamp((r-b-24)/17,0,1)*clamp((r-62)/55,0,1);
+  eye[i]=male&&y>.293&&y<.445&&((x>.285&&x<.443)||(x>.557&&x<.715))?1:0;
+  // The blue iris has a cooler, less saturated key than the teal strands.
+  const irisX=Math.min(Math.abs(x-.423),Math.abs(x-.58));
+  if(eye[i]&&irisX<.024&&y>.30&&y<.36&&b>=v+2&&k<=35)eye[i]=2;
+  if(k>=2&&!eye[i]){hair[i]=1;queue[z++]=i;}
  }
- // Smooth fringe antialiasing without bringing in eyes or the background.
- for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(hair[i]===0&&score[i]>.05){
-  const m=Math.max(hair[i-1],hair[i+1],hair[i-W],hair[i+W]);hair[i]=Math.min(score[i],m*.6);
- }}
- // Catch fine teal fringe strands disconnected by very dark linework, but preserve iris pixels.
- for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,j=i*4,xx=x/W,yy=y/H;if(p[j+3]<12||score[i]<.33)continue;
-  const eyeBand=xx>.30&&xx<.70&&yy>.295&&yy<.43;
-  const near=Math.max(hair[i-1],hair[i+1],hair[i-W],hair[i+W]);
-  if(!eyeBand||near>.60)hair[i]=Math.max(hair[i],Math.min(score[i]*1.25,eyeBand?near*.9:1));
+ // Eight-connected regions catch thin strands that diagonal outlines disconnect
+ // from the crown. The bridge of the nose is not an iris zone.
+ while(a<z){
+  const i=queue[a++],x=i%W,y=Math.floor(i/W);
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   if((!dx&&!dy)||x+dx<0||x+dx>=W||y+dy<0||y+dy>=H)continue;
+   const n=i+dy*W+dx;
+   if(hair[n]||key[n]<2||skin[n]>.05||eye[n]===2)continue;
+   hair[n]=1;queue[z++]=n;
+  }
+ }
+ // Grow only a few pixels around teal regions to capture neutral reflected
+ // light, dark linework and antialiased strands. Never paint warm skin.
+ for(let i=0;i<N;i++)dist[i]=hair[i]===1?0:32767;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let d=dist[i];if(x)d=Math.min(d,dist[i-1]+2);if(y){d=Math.min(d,dist[i-W]+2);if(x)d=Math.min(d,dist[i-W-1]+3);if(x<W-1)d=Math.min(d,dist[i-W+1]+3)}dist[i]=d;}
+ for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;let d=dist[i];if(x<W-1)d=Math.min(d,dist[i+1]+2);if(y<H-1){d=Math.min(d,dist[i+W]+2);if(x)d=Math.min(d,dist[i+W-1]+3);if(x<W-1)d=Math.min(d,dist[i+W+1]+3)}dist[i]=d;}
+ const radius=W>=600?10:6;
+ for(let i=0;i<N;i++){
+  if(hair[i]||key[i]===-255||skin[i]>.04)continue;
+  const k=key[i],d=dist[i];if(d>radius)continue;
+  if(eye[i]===2)continue;
+  if(eye[i]){if(k>=3&&d<=4)hair[i]=1;else if(k>=1&&d<=3)hair[i]=.75;continue;}
+  // Neutral fine highlights remain on the selected hue rather than becoming
+  // turquoise/gray streaks. Feather only the narrow outside boundary.
+  if(k>=1)hair[i]=d<=radius-2?1:Math.max(.70,1-(d-radius+2)*.14);
+  else if(k>=-3&&d<=6)hair[i]=clamp((7-d)/3,0,1)*clamp((k+4)/3,0,1);
  }
  return {pixels,hair,skin};
+}
+// A single hue-preserving tone curve for every palette colour. Compress
+// bright reflections smoothly instead of clipping individual RGB channels.
+function consistentHairShade(lum,rgb){
+ const l=clamp(lum,0,1),factor=.22+1.57*Math.pow(l,.88),peak=Math.max(rgb[0],rgb[1],rgb[2])*factor;
+ const scaled=peak>216?216+39*(1-Math.exp(-(peak-216)/39)):peak;
+ const scale=peak>0?factor*scaled/peak:0;
+ const gloss=.055*Math.pow(clamp((l-.62)/.38,0,1),1.5);
+ return rgb.map(v=>clamp(v*scale*(1-gloss)+255*gloss,0,255));
 }
 // Depth is derived from the original painted hairstyle. The back of the
 // hair stays behind the shoulders; only the identified hanging strands
@@ -96,7 +125,7 @@ function portraitTone(face,style,color){
  const key=face+":"+style+":"+hairOf(color);
  if(integratedCache.has(key))return integratedCache.get(key);
  const task=integratedPortrait(face,style).then(src=>{
-  const W=src.width,H=src.height,{pixels,hair,skin}=portraitMasks(src),p=pixels.data,neckOffset=portraitNeckOffset(src,pixels);
+  const W=src.width,H=src.height,{pixels,hair,skin}=portraitMasks(src,face),p=pixels.data,neckOffset=portraitNeckOffset(src,pixels);
   const whole=makeCanvas(W,H),head=makeCanvas(W,H),locks=makeCanvas(W,H),wg=whole.getContext("2d"),hg=head.getContext("2d"),lg=locks.getContext("2d");
   const headPixels=hg.createImageData(W,H),locksPixels=lg.createImageData(W,H),hp=headPixels.data,lp=locksPixels.data;
   const rgb=hairInfo(color).rgb||[106,65,48],tone=face===2?[.70,.62,.56]:face===1?[.92,.85,.78]:[1,1,1];
@@ -104,8 +133,8 @@ function portraitTone(face,style,color){
    const j=i*4,r=p[j],g=p[j+1],b=p[j+2],x=(i%W)/W,y=Math.floor(i/W)/H,alpha=p[j+3],hm=hair[i],sm=skin[i];
    let rr=r,gg=g,bb=b;
    if(hm>0){
-    const lum=(.2126*r+.7152*g+.0722*b)/255,m=.12+1.70*Math.pow(lum,.85),hi=.25*Math.pow(Math.max(0,(lum-.43)/.57),1.3);
-    const c=[r,g,b].map((v,k)=>v*(1-hm)+clamp(rgb[k]*m*(1-hi)+255*hi,0,255)*hm);
+    const lum=(.2126*r+.7152*g+.0722*b)/255,shade=consistentHairShade(lum,rgb);
+    const c=[r,g,b].map((v,k)=>v*(1-hm)+shade[k]*hm);
     [rr,gg,bb]=c;
    }else if(sm>0){rr=r*(1-sm+sm*tone[0]);gg=g*(1-sm+sm*tone[1]);bb=b*(1-sm+sm*tone[2]);}
    // The two male variants differ in iris shade; color the blue iris only,

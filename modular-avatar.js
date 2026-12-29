@@ -24,8 +24,9 @@ function modularColorHair(canvas,hair){
   // Shadows and bright strands retain contrast; fantasy pastels are not forced to black.
   // Keep the darkest roots shaded and individual strands visible, even for pastel colours.
   const value=Math.pow(lum,1.20),shadow=.15+1.43*value;
-  const highlight=Math.pow(Math.max(0,(lum-.35)/.65),1.65)*.32;
-  for(let k=0;k<3;k++)p[i+k]=Math.round(clamp(rgb[k]*shadow*(1-highlight)+255*highlight,0,255));
+  const highlight=Math.pow(Math.max(0,(lum-.35)/.65),1.65)*.12;
+  const shade=typeof consistentHairShade==="function"?consistentHairShade(lum,rgb):rgb.map(v=>clamp(v*shadow*(1-highlight)+255*highlight,0,255));
+  for(let k=0;k<3;k++)p[i+k]=Math.round(shade[k]);
  }
  ctx.putImageData(im,0,0);return out;
 }
