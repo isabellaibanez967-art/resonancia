@@ -43,6 +43,27 @@ function portraitMasks(src){
  }
  return {pixels,hair,skin};
 }
+// Depth is derived from the original painted hairstyle. The back of the
+// hair stays behind the shoulders; only the identified hanging strands
+// can be painted over newly selected clothes.
+function frontHairDepth(face,style,hd,x,y){
+ const fem=face===0||face===2;
+ let left=false,right=false,lo=.16,hi=.435;
+ switch(style){
+  case 0: left=hd||fem;right=hd&&!fem;lo=.17;hi=.403;break;
+  case 1: left=hd||fem;right=hd&&!fem;lo=.10;hi=.435;break;
+  case 3: case 11:left=right=true;lo=.19;hi=.405;break;
+  case 5:left=right=hd||fem;lo=.245;hi=.435;break;
+  case 8:case 9:left=true;lo=.075;hi=.445;break;
+  case 10:left=right=true;lo=.08;hi=.425;break;
+  case 19:left=true;lo=.25;hi=.445;break;
+  case 28:left=right=fem;lo=.19;hi=.43;break;
+  default:return 0;
+ }
+ const feather=.023,band=t=>clamp((t-lo)/feather,0,1)*clamp((hi-t)/feather,0,1);
+ const start=hd?.535:.60;
+ return Math.max(left?band(x):0,right?band(1-x):0)*clamp((y-start)/.05,0,1);
+}
 function portraitTone(face,style,color){
  const key=face+":"+style+":"+hairOf(color);
  if(integratedCache.has(key))return integratedCache.get(key);
@@ -75,9 +96,13 @@ function portraitTone(face,style,color){
     const band=clamp((edge+.012-y)/.012,0,1);
     hkeep=Math.max(hm,neck,band);
     if(y>neckMax)hkeep=hm;
+    // Exclude old garment-edge chroma and detached strands at the lower
+    // outside edges, where the original uniform reached farther than the new one.
+    const lower=clamp((y-(hd?.73:.80))/.17,0,1),margin=.025+.10*lower;
+    if(lower>0)hkeep*=clamp((Math.min(x,1-x)-margin)/.025,0,1);
    }
    hp[j]=rr;hp[j+1]=gg;hp[j+2]=bb;hp[j+3]=Math.round(alpha*hkeep);
-   lp[j]=rr;lp[j+1]=gg;lp[j+2]=bb;lp[j+3]=Math.round(alpha*hm);
+   lp[j]=rr;lp[j+1]=gg;lp[j+2]=bb;lp[j+3]=Math.round(alpha*hm*frontHairDepth(face,style,W>=600,x,y));
   }
   wg.putImageData(pixels,0,0);hg.putImageData(headPixels,0,0);lg.putImageData(locksPixels,0,0);
   return {whole,head,locks,hd:W>=600};
@@ -143,8 +168,19 @@ modularAvatarTile=async function(look,outfit,hair){
   integratedNeck(g,p.whole,face,p.hd,N);g.drawImage(p.head,0,0,N,N);
   // Place the collar at its actual front edge; retain shoulder width and
   // extend the lower garment to the portrait boundary if needed.
-  g.drawImage(cloth,...cb,(N-width)/2,top,width,Math.max(height,N-top));
-  g.save();g.beginPath();g.rect(0,Math.max(0,top),N,N-Math.max(0,top));g.clip();g.drawImage(p.locks,0,0,N,N);g.restore();
+  const garment=makeCanvas(N,N),gg=garment.getContext("2d");
+  gg.imageSmoothingEnabled=true;gg.imageSmoothingQuality="high";
+  gg.drawImage(cloth,...cb,(N-width)/2,top,width,Math.max(height,N-top));
+  g.drawImage(garment,0,0);
+  // Foreground locks may overlap the new garment only where fabric exists.
+  // Rear hair has already been covered by the opaque collar and shoulders.
+  const frontLayer=makeCanvas(N,N),fg=frontLayer.getContext("2d");
+  fg.drawImage(p.locks,0,0,N,N);fg.globalCompositeOperation="destination-in";fg.drawImage(garment,0,0);
+  const shadow=makeCanvas(N,N),sg=shadow.getContext("2d");
+  sg.filter="blur("+Math.max(1,N*.003)+"px)";sg.drawImage(frontLayer,N*.004,N*.006);
+  sg.filter="none";sg.globalCompositeOperation="source-in";sg.fillStyle="rgba(34,18,27,.29)";sg.fillRect(0,0,N,N);
+  sg.globalCompositeOperation="destination-in";sg.drawImage(garment,0,0);
+  g.drawImage(shadow,0,0);g.drawImage(frontLayer,0,0);
   return c;
  }catch(err){console.warn("Integrated avatar unavailable; preserving existing avatar.",err);return integratedFallback(look,outfit,hair);}
 };
