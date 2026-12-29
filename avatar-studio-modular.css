@@ -55,3 +55,6 @@
 .modular-faces{grid-template-columns:repeat(2,minmax(0,1fr))}
 .modular-hairs{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:620px){.modular-hairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.studio-hd-label{position:absolute;left:7px;top:7px;border-radius:6px;background:#fff9ed;color:#76582f;font-size:.62rem;line-height:1;font-weight:700;padding:5px 6px;box-shadow:0 2px 6px #21182c22}
+.studio-previewart .modular-avatar{image-rendering:auto}

@@ -93,3 +93,22 @@ body[data-stream-mode="true"][data-screen="game"] .game .pagebar{margin-top:5px}
 @media(prefers-reduced-motion:reduce){.game .scenechar:after{animation:none!important;display:none}}
 
 .game .scene-avatar .avatar-photo[data-sprite-ready="true"]{clip-path:none!important;background-color:transparent!important}
+
+/* Cinematic staging: retain original silhouettes while giving the cast gentle, emotion-aware motion. */
+.game .stage .scene-cast .scenechar,.game .stage .scene-cast .scene-avatar{transition:filter .28s ease,opacity .28s ease;will-change:translate}
+.game .stage.has-companion .scene-avatar{filter:drop-shadow(0 4px 12px #1910217a)}
+.game .stage.has-companion .scenechar{filter:drop-shadow(0 6px 14px #160d2480)}
+.game[data-speaking="npc"] .stage.has-companion .scene-avatar{filter:brightness(.91) saturate(.94) drop-shadow(0 3px 9px #160d2455)}
+.game[data-speaking="npc"] .stage.has-companion .scenechar{animation:res-dialogue-sway 3.4s ease-in-out infinite;filter:brightness(1.035) drop-shadow(0 7px 16px #170d247d)}
+.game[data-speaking="narration"] .stage.has-companion .scenechar{animation:res-idle-sway 5.7s ease-in-out infinite}
+.game .scene-avatar .avatar-photo.modular-avatar{animation:res-avatar-idle 6.2s ease-in-out infinite}
+.game[data-mood="warm"] .stage.has-companion .scenechar{filter:brightness(1.06) saturate(1.06) drop-shadow(0 7px 16px #e6a8c05c)}
+.game[data-mood="tense"] .stage.has-companion .scenechar{filter:brightness(.94) contrast(1.045) drop-shadow(0 7px 16px #1810238c)}
+.game[data-mood="soft"] .stage.has-companion .scenechar{filter:brightness(1.02) saturate(.94) drop-shadow(0 7px 16px #18102370)}
+.game[data-mood="surprise"] .scenechar .illustrated-npc{animation:res-surprise .5s ease-out,res-breathe 7s ease-in-out .6s infinite!important}
+@keyframes res-dialogue-sway{0%,100%{translate:0 0}39%{translate:-1.25px -3px}70%{translate:1px -1px}}
+@keyframes res-idle-sway{0%,100%{translate:0 0}50%{translate:1.5px -2.5px}}
+@keyframes res-avatar-idle{0%,100%{scale:1 1;translate:0 0}50%{scale:1.004 1.008;translate:0 -1px}}
+.game[data-hd-scenery="true"]:before{background:linear-gradient(0deg,#1b142dc9 0%,#1b142d22 43%,#1b142d11 83%,#1b142d55 100%),var(--scene-bg) center/cover!important}
+@media(min-width:800px){.game .stage{height:clamp(310px,43vh,510px)}}
+@media(prefers-reduced-motion:reduce){.game .stage.has-companion .scenechar,.game .scene-avatar .avatar-photo.modular-avatar,.game[data-mood="surprise"] .scenechar .illustrated-npc{animation:none!important;translate:none!important;scale:none!important}}

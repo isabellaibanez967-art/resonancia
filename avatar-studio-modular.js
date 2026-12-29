@@ -12,14 +12,14 @@ function studioCatalog(look,outfit,hair){
 }
 function studioModularFaces(look,outfit,hair){
  const parts=isModularLook(look)?modularParts(look):{face:-1,style:0};
- return '<h3>Avatares ilustrados</h3><p class="muted">Elegí un rostro y cambiá el peinado por separado. Tu cara y ropa se mantienen.</p><div class="wardrobe-grid studio-catalog modular-faces">'+MODULAR_FACES.map((face,i)=>{
+ return '<h3>Avatares ilustrados</h3><p class="muted">Elegí un rostro ilustrado y personalizá el cabello y el conjunto.</p><div class="wardrobe-grid studio-catalog modular-faces">'+MODULAR_FACES.map((face,i)=>{
   const k=modularLook(i,parts.style);return '<button class="catalog-button studio-look '+(parts.face===i?'selected':'')+'" data-mod-base="'+i+'" aria-pressed="'+(parts.face===i)+'">'+avatarView(k,outfit,"",hair)+'<span>'+face+'</span>'+(parts.face===i?'<i aria-hidden="true">✓</i>':'')+'</button>'
  }).join("")+'</div>';
 }
 function studioModularHair(look,outfit,hair){
  if(!isModularLook(look))return '<section class="studio-panel modular-hair"><h3>Peinados intercambiables</h3><p class="muted">Disponible con el nuevo avatar ilustrado. Los avatares fotográficos anteriores siguen disponibles.</p><button class="btn primary small" data-mod-base="0">Activar avatar ilustrado</button></section>';
  const {face,style}=modularParts(look);
- return '<section class="studio-panel modular-hair"><h3>Elegí tu peinado</h3><p class="muted">Cambiá el estilo sin cambiar de rostro, color o vestuario.</p><div class="wardrobe-grid studio-catalog modular-hairs">'+MODULAR_HAIRS.map((label,i)=>!hairStyleForPronouns(i,studioPronouns())?"":'<button class="catalog-button studio-look '+(style===i?'selected':'')+'" data-mod-hair="'+i+'" aria-pressed="'+(style===i)+'">'+avatarView(modularLook(face,i),outfit,"",hair)+'<span>'+label+'</span>'+(style===i?'<i aria-hidden="true">✓</i>':'')+'</button>').join("")+'</div></section>';
+ return '<section class="studio-panel modular-hair"><h3>Elegí tu peinado</h3><p class="muted">Cambiá el estilo sin cambiar de rostro, color o vestuario.</p><div class="wardrobe-grid studio-catalog modular-hairs">'+MODULAR_HAIRS.map((label,i)=>!hairStyleForPronouns(i,studioPronouns())?"":'<button class="catalog-button studio-look '+(style===i?'selected':'')+'" data-mod-hair="'+i+'" aria-pressed="'+(style===i)+'">'+avatarView(modularLook(face,i),outfit,"",hair)+'<span>'+label+'</span>'+(HD_AVATAR_STYLES.has(i)?'<small class="studio-hd-label">HD</small>':"")+(style===i?'<i aria-hidden="true">✓</i>':'')+'</button>').join("")+'</div></section>';
 }
 function studioPalette(hair){
  const info=hairInfo(hair);

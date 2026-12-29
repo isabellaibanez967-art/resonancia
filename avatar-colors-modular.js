@@ -137,8 +137,8 @@ async function avatarTile(look,outfit,hair="natural"){
 function avatarURL(look,outfit,hair){
  const key=[look,outfit,hair].join(":");
  if(!coloredCache.has(key)){
-  if(coloredCache.size>=72)coloredCache.delete(coloredCache.keys().next().value);
-  const p=avatarTile(look,outfit,hair).then(c=>c.toDataURL("image/png"));
+  if(coloredCache.size>=40)coloredCache.delete(coloredCache.keys().next().value);
+  const p=avatarTile(look,outfit,hair).then(c=>c.toDataURL("image/webp",.95));
   coloredCache.set(key,p);p.catch(()=>coloredCache.delete(key));
  }
  return coloredCache.get(key);
