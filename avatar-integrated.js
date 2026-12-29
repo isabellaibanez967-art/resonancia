@@ -122,13 +122,36 @@ const NATURAL_NECK_DEPTH=[
 ];
 const NATURAL_NECK_V=new Set([0,3,4,6,7,9,11,12,13,14,15,18,19,20,22,23,24,25,29,32,33,36,37,39,40,46,49,50,53,56,57,58,59]);
 const NATURAL_GARMENTS=new Map();
+const PAINTED_CLOTHES={clothes:"assets/real/clothes-painted.webp",extraClothes:"assets/real/clothes-extra-painted.webp",femClothes:"assets/real/clothes-fem-painted.webp"};
+function paintedGarmentSource(kind,slot){
+ return loadPhoto(PAINTED_CLOTHES[kind]).then(im=>({raw:cropPhoto(im,slot,4,5),painted:true})).catch(()=>modularLayer(kind,slot,4,5).then(raw=>({raw,painted:false})));
+}
+function revealPaintedCollar(c){
+ const g=c.getContext("2d"),w=c.width,h=c.height,im=g.getImageData(0,0,w,h),d=im.data,depth=[];
+ const solid=(x,y)=>d[(y*w+x)*4+3]>90;
+ for(let x=Math.floor(.32*w);x<Math.ceil(.68*w);x++){
+  let y=0;while(y<h*.48&&!solid(x,y))y++;
+  if(y>=h*.48)continue;let a=y;
+  while(y<h*.60&&solid(x,y))y++;
+  const gap=y;while(y<h*.80&&!solid(x,y))y++;
+  if(y-gap<3||y>=h*.80||gap-a>h*.15)continue;
+  // The back collar rim sits behind the player's neck; remove it without
+  // touching the painted front collar or lapels.
+  for(let q=0;q<gap;q++)d[(q*w+x)*4+3]=0;
+  if(x>w*.485&&x<w*.515)depth.push(y);
+ }
+ g.putImageData(im,0,0);depth.sort((a,b)=>a-b);
+ return depth.length?depth[Math.floor(depth.length/2)]:null;
+}
 function naturalGarment(outfit){
  if(NATURAL_GARMENTS.has(outfit))return NATURAL_GARMENTS.get(outfit);
  const source=outfit>=60?(outfit%2?48:36):outfit,slot=source%20,kind=source>=40?"femClothes":source>=20?"extraClothes":"clothes";
- const task=modularLayer(kind,slot,4,5).then(raw=>{
+ const task=paintedGarmentSource(kind,slot).then(({raw,painted})=>{
   const c=makeCanvas(raw.width,raw.height),g=c.getContext("2d");g.drawImage(raw,0,0);
   const cb=layerBounds(raw),w=c.width,h=c.height,by=cb[1],depth=NATURAL_NECK_DEPTH[source],v=NATURAL_NECK_V.has(source);
   if(outfit>=60){const shades=[[42,71,122],[88,45,119],[25,110,107]],rgb=shades[Math.floor((outfit-60)/2)]||shades[0],im=g.getImageData(0,0,w,h),p=im.data;for(let i=0;i<p.length;i+=4){if(p[i+3]<15)continue;const lum=(p[i]*.213+p[i+1]*.715+p[i+2]*.072)/255;if(lum>.72&&Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])<45)continue;const factor=.22+1.6*lum,hi=Math.max(0,(lum-.45)/.55)*.5;for(let k=0;k<3;k++)p[i+k]=clamp(rgb[k]*factor*(1-hi)+255*hi,0,255)}g.putImageData(im,0,0);}
+  const measured=painted?revealPaintedCollar(c):null;
+  if(measured!==null)return {image:c,bounds:cb,front:measured,source};
   const top=by+h*.027,bottom=h*depth,l=w*.394,r=w*.606,mid=w*.5;
   // The curved edges follow the inner collar rather than cutting a generic
   // hole through the lapels. Closed collars have only a shallow opening.
@@ -138,6 +161,44 @@ function naturalGarment(outfit){
   g.closePath();g.fill();g.globalCompositeOperation="source-over";
   return {image:c,bounds:cb,front:bottom,source};
  });NATURAL_GARMENTS.set(outfit,task);task.catch(()=>NATURAL_GARMENTS.delete(outfit));return task;
+}
+// Register the new garment to the actual painted shoulders instead of
+// placing a fixed rectangular shirt below the head. Portraits have subtly
+// different shoulder heights and widths even within a face collection.
+function shoulderLandmarks(p,face){
+ const c=p.whole,w=c.width,h=c.height,d=c.getContext("2d").getImageData(0,0,w,h).data;
+ const alpha=(x,y)=>d[(Math.round(y*(h-1))*w+Math.round(x*(w-1)))*4+3];
+ const side=x=>{for(let y=.60;y<.88;y+=.006){if(alpha(x,y)>180&&alpha(x,y+.028)>180&&alpha(x,y+.052)>180)return y;}return p.hd?.72:.76;};
+ const ys=[.10,.13,.16,.84,.87,.90].map(side).sort((a,b)=>a-b),shoulder=(ys[2]+ys[3])/2;
+ const fem=face===0||face===2;return {width:fem?.925:.985,shoulder:clamp(shoulder,p.hd?.675:.70,p.hd?.76:.80)};
+}
+function garmentShoulder(raw,cb){
+ const w=raw.width,h=raw.height,d=raw.getContext("2d").getImageData(0,0,w,h).data;
+ const ys=[];for(const x of [.10,.14,.18,.82,.86,.90]){const xi=Math.round(cb[0]+x*(cb[2]-1));for(let y=cb[1];y<cb[1]+cb[3];y++){if(d[(y*w+xi)*4+3]>170){ys.push(y);break;}}}
+ ys.sort((a,b)=>a-b);return ys[Math.floor(ys.length/2)]||cb[1]+cb[3]*.28;
+}
+function drawTailoredGarment(g,cloth,cb,front,top,target,width,shoulder,N){
+ // Piecewise placement: neckline, shoulder seam and lower torso are
+ // anchored separately. Preserve the garment's vertical fabric grain.
+ const x=(N-width)/2,base=cb[1],end=cb[1]+cb[3],shoulderSrc=garmentShoulder(cloth,cb);
+ const naturalShoulder=top+(shoulderSrc-base)*(width/cb[2]);
+ const fittedShoulder=clamp(shoulder,naturalShoulder-N*.012,naturalShoulder+N*.012);
+ const points=[[base,top],[front,target],[shoulderSrc,fittedShoulder]].sort((a,b)=>a[0]-b[0]);
+ const cleaned=[];for(const p of points){if(cleaned.length&&p[0]-cleaned.at(-1)[0]<3)continue;const py=cleaned.length?Math.max(cleaned.at(-1)[1]+3,p[1]):p[1];cleaned.push([p[0],py]);}
+ cleaned.push([end,N+1]);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+ for(let k=0;k<cleaned.length-1;k++){const [sy,dy]=cleaned[k],[ey,ey2]=cleaned[k+1];if(ey<=sy||ey2<=dy)continue;
+  // Tiny overlap prevents seams caused by independent raster samples.
+  g.drawImage(cloth,cb[0],sy,cb[2],Math.min(end-sy,ey-sy+1),x,dy,width,ey2-dy+1);
+ }
+}
+function cohesiveGarment(garment,p,N){
+ const result=makeCanvas(N,N),g=result.getContext("2d");
+ // Older hand-painted portraits have softer texture; keep the original
+ // fabric details but harmonize their lighting and local contrast.
+ g.filter=p.hd?"saturate(.98) contrast(.98)":"saturate(.90) contrast(.94)";g.drawImage(garment,0,0);g.filter="none";
+ if(!p.hd){g.globalAlpha=.22;g.filter="blur("+Math.max(.45,N*.00075)+"px)";g.drawImage(garment,0,0);g.filter="none";g.globalAlpha=1;}
+ g.globalCompositeOperation="source-atop";
+ const light=g.createLinearGradient(.12*N,.53*N,.88*N,N);light.addColorStop(0,"rgba(255,225,211,.065)");light.addColorStop(.48,"rgba(255,225,211,0)");light.addColorStop(1,"rgba(49,26,47,.09)");g.fillStyle=light;g.fillRect(0,0,N,N);g.globalCompositeOperation="source-over";return result;
 }
 function integratedNeck(g,portrait,face,hd,N){
  const ctx=portrait.getContext("2d"),w=portrait.width,h=portrait.height;
@@ -160,17 +221,23 @@ modularAvatarTile=async function(look,outfit,hair,size=AVATAR_HD_SIZE){
   const {face,style}=modularParts(look),p=await portraitTone(face,style,hair),N=avatarResolution(size),c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   if(+outfit===0){g.drawImage(p.whole,0,0,N,N);return c;}
   const {image:cloth,bounds:cb,front,source}=await naturalGarment(+outfit);
-  const fem=face===0||face===2,high=HIGH_COLLARS.has(source);
-  const width=(fem?.925:.985)*N,scale=width/cb[2],height=cb[3]*scale;
+  const high=HIGH_COLLARS.has(source),landmark=shoulderLandmarks(p,face);
+  const width=landmark.width*N,scale=width/cb[2];
   const exposed=clamp((front-cb[1])/cloth.height,.025,.45);
   const target=(p.hd?.593:.651)+(high?-.018:.016)+Math.max(0,exposed-.14)*.39;
   const top=target*N-(front-cb[1])*scale;
   integratedNeck(g,p.whole,face,p.hd,N);g.drawImage(p.head,0,0,N,N);
   // Place the collar at its actual front edge; retain shoulder width and
   // extend the lower garment to the portrait boundary if needed.
-  const garment=makeCanvas(N,N),gg=garment.getContext("2d");
-  gg.imageSmoothingEnabled=true;gg.imageSmoothingQuality="high";
-  gg.drawImage(cloth,...cb,(N-width)/2,top,width,Math.max(height,N-top));
+  const rawGarment=makeCanvas(N,N),gg=rawGarment.getContext("2d");
+  drawTailoredGarment(gg,cloth,cb,front,top,target*N,width,landmark.shoulder*N,N);
+  const garment=cohesiveGarment(rawGarment,p,N);
+  // Contact shadow on exposed neck and skin just beyond collar. The shadow
+  // is clipped to the painted body, so it never floats on the background.
+  const collarShadow=makeCanvas(N,N),cg=collarShadow.getContext("2d");
+  cg.filter="blur("+Math.max(1,N*.008)+"px)";cg.drawImage(garment,0,-N*.004);cg.filter="none";
+  cg.globalCompositeOperation="source-in";cg.fillStyle="rgba(45,22,30,.19)";cg.fillRect(0,0,N,N);
+  g.save();g.globalCompositeOperation="source-atop";g.drawImage(collarShadow,0,0);g.restore();
   g.drawImage(garment,0,0);
   // Foreground locks may overlap the new garment only where fabric exists.
   // Rear hair has already been covered by the opaque collar and shoulders.
