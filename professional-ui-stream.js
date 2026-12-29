@@ -1,7 +1,7 @@
 /* Resonancia · edición de lectura, navegación y guardados profesionales. */
 const PRO_PREF_KEY="resonancia.reader.v1",PRO_SLOT_PREFIX="resonancia.slot.v1.";
-const proDefaults={size:"normal",layout:"pages",theme:"light",focus:false,feedback:true};
-function proReadPrefs(){try{const p=JSON.parse(localStorage.getItem(PRO_PREF_KEY)||"{}");return {size:["normal","large","extra"].includes(p.size)?p.size:"normal",layout:p.layout==="continuous"?"continuous":"pages",theme:["light","sepia","night"].includes(p.theme)?p.theme:"light",focus:p.focus===true,feedback:p.feedback!==false}}catch{return {...proDefaults}}}
+const proDefaults={size:"normal",layout:"pages",theme:"light",focus:false,feedback:true,relationships:false};
+function proReadPrefs(){try{const p=JSON.parse(localStorage.getItem(PRO_PREF_KEY)||"{}");return {size:["normal","large","extra"].includes(p.size)?p.size:"normal",layout:p.layout==="continuous"?"continuous":"pages",theme:["light","sepia","night"].includes(p.theme)?p.theme:"light",focus:p.focus===true,feedback:p.feedback!==false,relationships:p.relationships===true}}catch{return {...proDefaults}}}
 const proPrefs=proReadPrefs();let proStream=false;let proReader=null,proPageScene="",proPageNumber=0,proPlan=null,proBusy=false;
 function proSavePrefs(){try{localStorage.setItem(PRO_PREF_KEY,JSON.stringify(proPrefs))}catch{}}
 function proResetReader(){proPageScene="";proPageNumber=0;proReader=null}

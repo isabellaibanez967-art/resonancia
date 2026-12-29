@@ -19,15 +19,15 @@ const gridStyle=(sheet,cell,n)=>"background-image:url('assets/real/"+sheet+".jpg
 const avatarStyle=(look,outfit)=>typeof isModularLook==="function"&&isModularLook(look)?"background-image:none;":look>=4?"background-image:url('assets/real/avatar-style-"+look+".jpg');background-size:400% 500%;background-position:"+(outfit%4*100/3)+"% "+(Math.floor(outfit/4)*25)+"%;":outfit<4?cgStyle("avatar"+look,outfit):gridStyle("closet"+look,outfit-4,4);
 const avatarView=(look,outfit,extra="",hair="natural")=>'<div class="photo-tile avatar-photo '+extra+((typeof isModularLook==="function"&&isModularLook(look))?" modular-avatar":"")+'" data-avatar-look="'+look+'" data-avatar-outfit="'+outfit+'" data-avatar-hair="'+hairOf(hair)+'" role="img" aria-label="'+LOOKS[look]+' · '+hairInfo(hair).label+' · '+WARDROBE[outfit]+'" style="'+avatarStyle(look,outfit)+'"></div>';
 const originalPair=m=>!NEW_ART[m.route]?.illustrated&&MOMENTS[m.id]?.kind==="pair"&&m.look<4&&m.outfit===0&&hairOf(m.hair)==="natural";
-const memoryLocation=place=> /Residencia|estudio|conferencias/i.test(place||"")?1:/Biblioteca|Archivo|Legado/i.test(place||"")?2:/Observatorio|Jardín|Laboratorio/i.test(place||"")?3:0;
+const memoryLocation=place=>campusRegion(place||"");
 
 /* A common, locally rendered cinematic illustration is used by the album,
    the reward popup and the downloadable keepsake. No player data leaves the device. */
 const memoryArtCache=new Map();
 const HD_SCENERY="assets/real/hd-campus-scenes.webp";
 const hdSceneryCache=new Map();
-function sceneryTile(loc){if(!hdSceneryCache.has(loc)){const promise=loadPhoto(HD_SCENERY).then(im=>cropPhoto(im,loc,2,2)).catch(()=>loadPhoto("assets/real/loc-"+loc+".jpg"));hdSceneryCache.set(loc,promise);promise.catch(()=>hdSceneryCache.delete(loc))}return hdSceneryCache.get(loc)}
-function hydrateSceneBackdrop(root){const game=root.querySelector(".game");if(!game)return;const loc=[0,1,2,3].find(i=>game.classList.contains("loc-"+i));if(loc===undefined)return;sceneryTile(loc).then(im=>{if(!game.isConnected)return;let c=im;if(!im.toDataURL){c=makeCanvas(im.width,im.height);c.getContext("2d").drawImage(im,0,0)}game.style.setProperty("--scene-bg","url(\'"+c.toDataURL("image/webp",.94)+"\')");game.dataset.hdScenery="true"}).catch(()=>{})}
+function sceneryTile(loc){if(!hdSceneryCache.has(loc)){const promise=loc>=4?loadPhoto("assets/real/loc-"+loc+".jpg"):loadPhoto(HD_SCENERY).then(im=>cropPhoto(im,loc,2,2)).catch(()=>loadPhoto("assets/real/loc-"+loc+".jpg"));hdSceneryCache.set(loc,promise);promise.catch(()=>hdSceneryCache.delete(loc))}return hdSceneryCache.get(loc)}
+function hydrateSceneBackdrop(root){const game=root.querySelector(".game");if(!game)return;const loc=[0,1,2,3,4,5,6,7].find(i=>game.classList.contains("loc-"+i));if(loc===undefined)return;sceneryTile(loc).then(im=>{if(!game.isConnected)return;let c=im;if(!im.toDataURL){c=makeCanvas(im.width,im.height);c.getContext("2d").drawImage(im,0,0)}game.style.setProperty("--scene-bg","url(\'"+c.toDataURL("image/webp",.94)+"\')");game.dataset.hdScenery="true"}).catch(()=>{})}
 let memoryArtPending=false,memoryArtObserver=null;
 function memoryNpcArt(id){
  const special=NEW_ART[id]||(typeof FRIEND_ART!=="undefined"?FRIEND_ART[id]:null);

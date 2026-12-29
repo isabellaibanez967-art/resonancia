@@ -112,3 +112,22 @@ body[data-stream-mode="true"][data-screen="game"] .game .pagebar{margin-top:5px}
 .game[data-hd-scenery="true"]:before{background:linear-gradient(0deg,#1b142dc9 0%,#1b142d22 43%,#1b142d11 83%,#1b142d55 100%),var(--scene-bg) center/cover!important}
 @media(min-width:800px){.game .stage{height:clamp(310px,43vh,510px)}}
 @media(prefers-reduced-motion:reduce){.game .stage.has-companion .scenechar,.game .scene-avatar .avatar-photo.modular-avatar,.game[data-mood="surprise"] .scenechar .illustrated-npc{animation:none!important;translate:none!important;scale:none!important}}
+
+/* More visible conversational gestures, without substituting inconsistent facial artwork. */
+.game.loc-4{--scene-bg:url(assets/real/loc-4.jpg)}.game.loc-5{--scene-bg:url(assets/real/loc-5.jpg)}.game.loc-6{--scene-bg:url(assets/real/loc-6.jpg)}.game.loc-7{--scene-bg:url(assets/real/loc-7.jpg)}
+.game[data-speaking="npc"] .stage.has-companion .scenechar{animation:res-live-talk 3.4s ease-in-out infinite}
+.game[data-speaking="narration"] .stage.has-companion .scenechar{animation:res-live-idle 5.2s ease-in-out infinite}
+.game[data-mood="warm"] .scenechar .illustrated-npc{animation:res-live-warm .85s ease-out,res-live-breathe 4.6s ease-in-out .9s infinite!important}
+.game[data-mood="soft"] .scenechar .illustrated-npc{animation:res-live-soft .9s ease-out,res-live-breathe 6s ease-in-out 1s infinite!important}
+.game[data-mood="tense"] .scenechar .illustrated-npc{animation:res-live-tense .65s ease-out,res-live-breathe 6s ease-in-out .7s infinite!important}
+.game[data-mood="surprise"] .scenechar .illustrated-npc{animation:res-surprise .55s ease-out,res-live-breathe 5.3s ease-in-out .6s infinite!important}
+@keyframes res-live-talk{0%,100%{translate:0 0;rotate:0deg}20%{translate:-2px -4px;rotate:-.7deg}45%{translate:0 -1px;rotate:.3deg}73%{translate:2px -3px;rotate:.6deg}}
+@keyframes res-live-idle{0%,100%{translate:0 0}50%{translate:2px -4px}}
+@keyframes res-live-breathe{0%,100%{scale:1 1}50%{scale:1.008 1.018}}
+@keyframes res-live-warm{0%{translate:0 7px;rotate:1deg;opacity:.9}45%{translate:-2px -7px;rotate:-1.7deg}100%{translate:0 0;rotate:0;opacity:1}}
+@keyframes res-live-soft{0%{translate:0 -5px}45%{rotate:.7deg;translate:1px 2px}100%{translate:0 0;rotate:0}}
+@keyframes res-live-tense{0%,100%{translate:0 0;rotate:0}25%{translate:-6px 1px;rotate:-.8deg}50%{translate:4px -1px;rotate:.5deg}75%{translate:-2px 0}}
+.social-dialog .social-monogram{width:clamp(100px,17vw,180px)!important;height:clamp(100px,17vw,180px)!important;background-color:transparent!important;border:0!important;border-radius:0!important;transform-origin:bottom center;animation:res-live-talk 3.8s ease-in-out infinite}
+.date-scene .portrait.illustrated-npc{transform-origin:bottom center;animation:res-live-talk 3.8s ease-in-out infinite;clip-path:none!important;border:0!important;background-color:transparent!important}
+.campus-special-encounter{margin:12px 0 20px;display:grid;gap:9px}.campus-special-encounter button{justify-self:start}
+@media(prefers-reduced-motion:reduce){.game .stage.has-companion .scenechar,.game .scenechar .illustrated-npc,.social-dialog .social-monogram,.date-scene .portrait.illustrated-npc{animation:none!important;translate:none!important;rotate:none!important;scale:none!important}}
