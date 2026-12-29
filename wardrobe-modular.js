@@ -50,7 +50,7 @@ function memoryPortrait(c){const size=Math.max(800,c.width,c.height),out=makeCan
 function memoryCover(g,im,w,h){const z=Math.max(w/im.width,h/im.height);g.drawImage(im,(w-im.width*z)/2,(h-im.height*z)/2,im.width*z,im.height*z)}
 async function composeMemory(m){
  const w=1920,h=1280,c=makeCanvas(w,h),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
- const art=memoryNpcArt(m.route),cooperative=MOMENTS[m.id]?.kind==="coop",round=cooperative?Math.max(0,Math.min(4,Number(m.id.split("_")[1])-1)):0,loc=cooperative?[2,3,1,0,2][round]:memoryLocation(m.place||"Academia");
+ const category=Object.values(CHAPTER_MEMORY_KINDS).includes(MOMENTS[m.id]?.kind)?memoryCategory(MOMENTS[m.id]):"other",art=memoryNpcArt(m.route),cooperative=MOMENTS[m.id]?.kind==="coop",round=cooperative?Math.max(0,Math.min(4,Number(m.id.split("_")[1])-1)):0,loc=cooperative?[2,3,1,0,2][round]:memoryLocation(m.place||"Academia");
  const [avatar,npc,backdrop,pair]=await Promise.all([
   avatarTile(m.look,m.outfit,m.hair),loadPhoto(art.src),sceneryTile(loc).catch(()=>null),
   originalPair(m)?loadPhoto("assets/real/pair_"+m.route+".jpg").catch(()=>null):Promise.resolve(null)
@@ -58,7 +58,7 @@ async function composeMemory(m){
  g.fillStyle="#23192d";g.fillRect(0,0,w,h);
  if(backdrop)memoryCover(g,backdrop,w,h);
  if(cooperative){const aura=g.createRadialGradient(w*.5,h*.33,40,w*.5,h*.33,w*.63);aura.addColorStop(0,["rgba(255,220,155,.24)","rgba(140,180,255,.32)","rgba(255,192,136,.24)","rgba(160,245,212,.24)","rgba(215,175,255,.32)"][round]);aura.addColorStop(1,"rgba(60,35,80,.15)");g.fillStyle=aura;g.fillRect(0,0,w,h);}
- const wash=g.createLinearGradient(0,0,w,h);wash.addColorStop(0,"rgba(42,26,66,.23)");wash.addColorStop(.55,"rgba(33,18,36,.08)");wash.addColorStop(1,"rgba(155,87,74,.22)");g.fillStyle=wash;g.fillRect(0,0,w,h);
+ const wash=g.createLinearGradient(0,0,w,h);wash.addColorStop(0,category==="friend"?"rgba(38,100,125,.16)":category==="romance"?"rgba(120,41,67,.25)":"rgba(42,26,66,.23)");wash.addColorStop(.55,"rgba(33,18,36,.08)");wash.addColorStop(1,category==="friend"?"rgba(95,160,140,.16)":category==="romance"?"rgba(220,105,91,.30)":"rgba(155,87,74,.22)");g.fillStyle=wash;g.fillRect(0,0,w,h);
  if(pair){const p=cropPhoto(pair,m.look,2,2);g.save();g.beginPath();g.rect(0,0,w,h);g.clip();memoryCover(g,p,w,h);g.restore();}
  else{
   const right=cropPhoto(npc,art.cell,art.cols,art.rows);
@@ -68,9 +68,12 @@ async function composeMemory(m){
   const glow=g.createRadialGradient(w*.5,h*.32,60,w*.5,h*.32,w*.45);glow.addColorStop(0,"rgba(255,218,170,.26)");glow.addColorStop(1,"rgba(255,218,170,0)");g.fillStyle=glow;g.fillRect(0,0,w,h);
   g.save();g.globalAlpha=.98;
   if(cooperative){const frames=[[90,120,1170,690,58,1250],[70,180,1120,715,110,1170],[15,52,1280,685,120,1180],[138,165,1130,690,105,1195],[15,-15,1370,630,-10,1370]][round];g.drawImage(orientation?other:left,frames[0],frames[1],frames[2],frames[2]);g.drawImage(orientation?left:other,frames[3],frames[4],frames[5],frames[5]);}
+  else if(category==="friend"){g.drawImage(orientation?other:left,10,210,1090,1090);g.drawImage(orientation?left:other,815,198,1100,1100);}
+  else if(category==="romance"){g.drawImage(orientation?other:left,35,25,1345,1345);g.drawImage(orientation?left:other,605,8,1360,1360);}
   else{g.drawImage(orientation?other:left,66,80,1220,1220);g.drawImage(orientation?left:other,684,52,1255,1255);}g.restore();
  }
  // Full-bleed visual memory: no frames, labels or watermarks over the illustration.
+ if(category==="romance"&&MOMENTS[m.id]?.kind===CHAPTER_MEMORY_KINDS.romance){g.save();g.globalCompositeOperation="screen";for(let k=0;k<12;k++){const x=((k*357+137*m.chapter)%w),y=((k*173+51*m.chapter)%h);if(x>w*.24&&x<w*.76&&y<h*.79)continue;const radius=12+(k%4)*9,b=g.createRadialGradient(x,y,0,x,y,radius);b.addColorStop(0,"rgba(255,201,161,.35)");b.addColorStop(1,"rgba(255,201,161,0)");g.fillStyle=b;g.fillRect(x-radius,y-radius,radius*2,radius*2)}g.restore();}
  const vignette=g.createRadialGradient(w*.5,h*.42,w*.28,w*.5,h*.47,w*.72);vignette.addColorStop(0,"rgba(23,14,33,0)");vignette.addColorStop(1,"rgba(23,14,33,.28)");g.fillStyle=vignette;g.fillRect(0,0,w,h);
  return c;
 }
@@ -101,23 +104,55 @@ function unlockMemory(id,place){if(!MOMENTS[id]||!state)return;const meta=MOMENT
 if(!list.some(x=>x.id===m.id&&x.name===m.name&&x.look===m.look&&x.outfit===m.outfit&&hairOf(x.hair)===m.hair)){list.push(m);if(save(COLLECTION_KEY,list)){notify("Recuerdo desbloqueado: "+m.title);queueMemoryReveal(m)}else notify("No se pudo guardar el recuerdo. Revisá el almacenamiento del navegador.");} }
 function avatarControls(look,outfit,hair="natural"){return studioControls(look,outfit,hair)}
 function wardrobe(){if(!state||ENDINGS[state.node])return '<main class="page"><h1 class="heading">Vestidor</h1><p>Comenzá una partida para elegir tu avatar y vestuario.</p><button class="btn primary" data-act="new">Crear personaje</button></main>';return '<main class="page"><span class="eyebrow">Tu personaje</span><h1 class="heading">Vestidor de '+safe(state.name)+'</h1>'+avatarControls(state.look??0,state.outfit??0,state.hair)+outfitEncounterPanel()+'<button class="btn primary" data-act="back">Volver a la historia</button></main>'}
-let galleryRoute="all",galleryMode="unlocked",galleryPage=0;
-function gallery(){if(!state)return '<main class="page"><h1 class="heading">Álbum de recuerdos</h1><p>Comenzá tu historia para descubrir los personajes y ganar ilustraciones.</p><button class="btn primary" data-act="new">Comenzar historia</button></main>';const stored=getMemoryList(),list=stored.filter(m=>!state||m.name===state.name),unlockedIds=new Set(list.map(m=>m.id)),filtered=Object.entries(MOMENTS).filter(([id,m])=>(galleryRoute==="all"||m.route===galleryRoute)&&(hasMet(m.route)||unlockedIds.has(id))&&(!m.wardrobe||unlockedIds.has(id))&&(galleryMode==="all"||unlockedIds.has(id))),pages=Math.max(1,Math.ceil(filtered.length/24));galleryPage=Math.min(galleryPage,pages-1);const entries=filtered.slice(galleryPage*24,galleryPage*24+24);
-return '<main class="page"><span class="eyebrow">Álbum personal</span><h1 class="heading">Recuerdos bajo la Cúpula</h1><p class="muted">Los recuerdos se ganan con decisiones que fortalecen el vínculo o revelan pistas. Cada uno conserva el nombre, cabello y ropa del avatar al desbloquearlo. Los recuerdos «Exclusivo de equipo» solo se consiguen resolviendo desafíos cooperativos en esa ruta.</p><div class="gallery-filter"><div class="heroactions"><button class="btn '+(galleryMode==="unlocked"?"primary":"ghost")+'" data-gallery-mode="unlocked" aria-pressed="'+(galleryMode==="unlocked")+'">Desbloqueados ('+list.length+')</button><button class="btn '+(galleryMode==="all"?"primary":"ghost")+'" data-gallery-mode="all" aria-pressed="'+(galleryMode==="all")+'">Todos</button></div><label class="field">Filtrar por personaje<select id="gallery-route"><option value="all">Todos los personajes</option>'+Object.entries(Object.fromEntries(Object.entries(PERSON).filter(([id])=>CG_ROUTES[id]))).filter(([id])=>hasMet(id)||list.some(m=>m.route===id)).map(([id,r])=>'<option value="'+id+'" '+(galleryRoute===id?"selected":"")+'>'+safe(r.name)+'</option>').join('')+'</select></label></div>'+(!entries.length?'<p class="panel">Todavía no hay recuerdos de esta selección. Avanzá en la historia o compartí una cita.</p>':'<div class="memory-grid">'+entries.map(([id,meta])=>{const matches=list.filter(m=>m.id===id);if(!matches.length)return '<article class="panel memory-locked"><div class="lock-symbol">✧</div><h3>Recuerdo sin descubrir</h3><p class="muted">'+safe(PERSON[meta.route].name)+'</p></article>';return matches.map(m=>'<article class="panel memory-card">'+memoryView(m)+'<h3>'+safe(m.title)+'</h3><p class="muted">'+safe(m.name)+' &amp; '+safe(PERSON[m.route].name)+'</p>'+(m.place?'<p class="muted">'+safe(m.place)+'</p>':'')+'<button class="btn ghost small" data-memory="'+stored.indexOf(m)+'">Descargar recuerdo</button></article>').join("")}).join("")+'</div>')+(pages>1?'<div class="heroactions"><button class="btn ghost" data-gallery-page="-1" '+(galleryPage===0?'disabled':'')+'>Anterior</button><span>Página '+(galleryPage+1)+' de '+pages+'</span><button class="btn ghost" data-gallery-page="1" '+(galleryPage===pages-1?'disabled':'')+'>Siguiente</button></div>':'')+'<div class="heroactions"><button class="btn primary" data-act="back">Volver</button></div></main>'}
-async function downloadMemory(index){const m=getMemoryList()[index];if(!m||!CG_ROUTES[m.route])return;try{const url=await memoryArt(m),a=document.createElement("a");a.download="Resonancia_"+m.route+"_recuerdo.jpg";a.href=url;a.click()}catch{notify("No se pudo generar el recuerdo. Probá nuevamente.")}}
+let galleryRoute="all",galleryMode="unlocked",galleryCategory="all",galleryPage=0;
+function gallery(){if(!state)return '<main class="page"><h1 class="heading">Álbum de recuerdos</h1><p>Comenzá tu historia para descubrir los personajes y ganar ilustraciones.</p><button class="btn primary" data-act="new">Comenzar historia</button></main>';const stored=getMemoryList(),list=stored.filter(m=>!state||m.name===state.name),unlockedIds=new Set(list.map(m=>m.id)),filtered=Object.entries(MOMENTS).filter(([id,m])=>(galleryRoute==="all"||m.route===galleryRoute)&&(galleryCategory==="all"||memoryCategory(m)===galleryCategory)&&(hasMet(m.route)||unlockedIds.has(id))&&(!m.wardrobe||unlockedIds.has(id))&&(m.kind!=="chapter"||unlockedIds.has(id))&&(galleryMode==="all"||unlockedIds.has(id))),pages=Math.max(1,Math.ceil(filtered.length/24));galleryPage=Math.min(galleryPage,pages-1);const entries=filtered.slice(galleryPage*24,galleryPage*24+24);
+return '<main class="page"><span class="eyebrow">Álbum personal</span><h1 class="heading">Recuerdos bajo la Cúpula</h1><p class="muted">Cada capítulo permite ganar una ilustración de amistad y otra romántica. Las decisiones de confianza y afinidad desbloquean cada una por separado. Cada recuerdo conserva el nombre, cabello y ropa del avatar al conseguirlo. Los recuerdos «Exclusivo de equipo» solo se consiguen resolviendo desafíos cooperativos en esa ruta.</p><div class="gallery-filter"><div class="heroactions"><button class="btn '+(galleryMode==="unlocked"?"primary":"ghost")+'" data-gallery-mode="unlocked" aria-pressed="'+(galleryMode==="unlocked")+'">Desbloqueados ('+list.length+')</button><button class="btn '+(galleryMode==="all"?"primary":"ghost")+'" data-gallery-mode="all" aria-pressed="'+(galleryMode==="all")+'">Todos</button></div><label class="field">Filtrar por personaje<select id="gallery-route"><option value="all">Todos los personajes</option>'+Object.entries(Object.fromEntries(Object.entries(PERSON).filter(([id])=>CG_ROUTES[id]))).filter(([id])=>hasMet(id)||list.some(m=>m.route===id)).map(([id,r])=>'<option value="'+id+'" '+(galleryRoute===id?"selected":"")+'>'+safe(r.name)+'</option>').join('')+'</select></label><label class="field">Tipo de recuerdo<select id="gallery-category">'+[["all","Todos"],["friend","Amistad"],["romance","Romance"],["other","Otros recuerdos"]].map(([id,label])=>'<option value="'+id+'" '+(galleryCategory===id?"selected":"")+'>'+label+'</option>').join("")+'</select></label></div>'+(!entries.length?'<p class="panel">Todavía no hay recuerdos de esta selección. Avanzá en la historia o compartí una cita.</p>':'<div class="memory-grid">'+entries.map(([id,meta])=>{const matches=list.filter(m=>m.id===id);if(!matches.length)return '<article class="panel memory-locked"><div class="lock-symbol">✧</div><h3>Recuerdo sin descubrir</h3><p class="muted">'+safe(memoryCategoryLabel(meta))+' · '+safe(PERSON[meta.route].name)+'</p></article>';return matches.map(m=>'<article class="panel memory-card">'+memoryView(m)+'<h3>'+safe(m.title)+'</h3><p class="muted">'+safe(m.name)+' &amp; '+safe(PERSON[m.route].name)+'</p>'+(m.place?'<p class="muted">'+safe(m.place)+'</p>':'')+'<button class="btn ghost small" data-memory="'+stored.indexOf(m)+'">Descargar recuerdo</button></article>').join("")}).join("")+'</div>')+(pages>1?'<div class="heroactions"><button class="btn ghost" data-gallery-page="-1" '+(galleryPage===0?'disabled':'')+'>Anterior</button><span>Página '+(galleryPage+1)+' de '+pages+'</span><button class="btn ghost" data-gallery-page="1" '+(galleryPage===pages-1?'disabled':'')+'>Siguiente</button></div>':'')+'<div class="heroactions"><button class="btn primary" data-act="back">Volver</button></div></main>'}
+async function downloadMemory(index){const m=getMemoryList()[index];if(!m||!CG_ROUTES[m.route])return;try{const url=await memoryArt(m),a=document.createElement("a");a.download="Resonancia_"+m.route+"_cap"+(m.chapter+1)+"_"+memoryCategory(MOMENTS[m.id])+".jpg";a.href=url;a.click()}catch{notify("No se pudo generar el recuerdo. Probá nuevamente.")}}
 
+const CHAPTER_MEMORY_KINDS={friend:"chapter_friend",romance:"chapter_romance"};
+function chapterMemoryId(ch,kind,route){return "chapter_"+kind+"_"+ch+"_"+route}
+function chapterFriendEligible(route){return !!route&&Object.hasOwn(PERSON,route)&&Object.hasOwn(CG_ROUTES,route)}
 function registerChapterMemories(){
+ const romanceIds=Object.keys(ROUTES),friendIds=Object.keys(CG_ROUTES).filter(chapterFriendEligible);
  for(let ch=0;ch<TOTAL_CHAPTERS;ch++){
-  const ids=ch===0?["seraphine",...Object.keys(ROUTES)]:Object.keys(ROUTES);
-  for(const route of ids){const id="chapter_"+ch+"_"+route;MOMENTS[id]={route,chapter:ch,title:"Capítulo "+(ch+1)+" · "+CHAPTER_NAMES[ch],kind:"chapter"};}
+  // Keep the original keys valid for existing albums and imported save files.
+  for(const route of (ch===0?["seraphine",...romanceIds]:romanceIds)){const id="chapter_"+ch+"_"+route;MOMENTS[id]={route,chapter:ch,title:"Capítulo "+(ch+1)+" · "+CHAPTER_NAMES[ch],kind:"chapter"};}
+  for(const route of friendIds)MOMENTS[chapterMemoryId(ch,"friend",route)]={route,chapter:ch,title:"Amistad · Capítulo "+(ch+1)+" · "+CHAPTER_NAMES[ch],kind:CHAPTER_MEMORY_KINDS.friend};
+  for(const route of romanceIds)MOMENTS[chapterMemoryId(ch,"romance",route)]={route,chapter:ch,title:"Romance · Capítulo "+(ch+1)+" · "+CHAPTER_NAMES[ch],kind:CHAPTER_MEMORY_KINDS.romance};
+ }
+}
+function chapterMemoryProgress(ch){
+ if(state.chapterMemoryProgress?.chapter!==ch)state.chapterMemoryProgress={chapter:ch,friend:0,romance:0,friendRoute:null,romanceRoute:null};
+ return state.chapterMemoryProgress;
+}
+function recordChapterMemoryChoice(sc,choice){
+ if(!state||!sc||!choice)return;
+ const p=chapterMemoryProgress(sc.chapter),d=choice.delta||{},route=ROUTES[choice.flag]?choice.flag:ROUTES[state.route]?state.route:null;
+ const trust=Number(d.trust)||0;
+ p.friend=Math.max(0,Math.min(100000,p.friend+trust));
+ if(trust>0){
+  const companion=[sc.speaker,sc.portrait,route].find(chapterFriendEligible);
+  if(companion)p.friendRoute=companion;
+ }
+ if(route){
+  if(p.romanceRoute!==route){p.romance=0;p.romanceRoute=route}
+  // In the first night, actively choosing to meet the selected character counts as a route decision.
+  const bonus=sc.chapter===1&&choice.flag===route?1:0;
+  p.romance=Math.max(0,Math.min(100000,p.romance+(Number(d[route])||0)+bonus));
  }
 }
 function awardChapterMemory(sc,destination){
- const ch=sc.chapter;
- // Completion earns currency; a meaningful chapter choice earns the visual memory.
- if(state.chapterMerit!==undefined&&state.chapterMerit<1)return;
- const route=ROUTES[state.route]?state.route:ch===0?"seraphine":ch===1?"kael":(ROUTES[sc.speaker]?sc.speaker:ROUTES[sc.portrait]?sc.portrait:"kael");
- const id="chapter_"+ch+"_"+route;
- if(!MOMENTS[id]||getMemoryList().some(m=>m.id===id&&m.name===state.name))return;
- unlockMemory(id,sc.place);
+ const ch=sc.chapter,p=state.chapterMemoryProgress;
+ if(p?.chapter!==ch)return;
+ const route=ROUTES[state.route]?state.route:null,friend=[p.friendRoute,route,sc.speaker,sc.portrait,"kael"].find(chapterFriendEligible);
+ const list=getMemoryList();
+ const award=(kind,who)=>{if(!who)return;const id=chapterMemoryId(ch,kind,who);if(MOMENTS[id]&&!list.some(m=>m.id===id&&m.name===state.name))unlockMemory(id,sc.place)};
+ if(p.friend>=1)award("friend",friend);
+ if(route&&p.romanceRoute===route&&p.romance>=2)award("romance",route);
 }
+function memoryCategory(meta){
+ if(meta?.kind===CHAPTER_MEMORY_KINDS.friend||meta?.kind==="friendship")return "friend";
+ if(meta?.kind===CHAPTER_MEMORY_KINDS.romance)return "romance";
+ return "other";
+}
+function memoryCategoryLabel(meta){return {friend:"Amistad",romance:"Romance",other:"Especial"}[memoryCategory(meta)]}

@@ -36,7 +36,7 @@ function styleOptions(sc=current()){
  return options;
 }
 function chapterEntryScreen(sc=current()){
- const title=chapterNames[sc.chapter]||sc.title;return '<main class="page chapter-entry"><div class="chapter-entry-cover" style="background-image:linear-gradient(0deg,#241934db,#24193420),url(assets/real/loc-'+sceneRegion(sc.place)+'.jpg)"><span class="eyebrow">Temporada 1 · Capítulo '+(sc.chapter+1)+' de '+TOTAL_CHAPTERS+'</span><h1>'+safe(title)+'</h1><p>'+safe(sc.place)+'</p></div><section class="panel chapter-entry-body"><p>Tu historia está lista. Podés retomar desde este punto cuando quieras.</p><button class="btn primary chapter-start" data-scene-prepare="start">Comenzar capítulo '+(sc.chapter+1)+' →</button></section></main>';
+ const title=chapterNames[sc.chapter]||sc.title;return '<main class="page chapter-entry"><div class="chapter-entry-cover" style="background-image:linear-gradient(0deg,#241934db,#24193420),url(assets/real/loc-'+sceneRegion(sc.place)+'.jpg)"><span class="eyebrow">Temporada 1 · Capítulo '+(sc.chapter+1)+' de '+TOTAL_CHAPTERS+'</span><h1>'+safe(title)+'</h1><p>'+safe(sc.place)+'</p></div><section class="panel chapter-entry-body"><p>Tu historia está lista. Podés retomar desde este punto cuando quieras.</p><p class="muted">En este capítulo podés ganar dos ilustraciones: una de amistad si fortalecés la confianza, y otra romántica si cultivás la afinidad con tu ruta. Tus decisiones cuentan; no se compran.</p><button class="btn primary chapter-start" data-scene-prepare="start">Comenzar capítulo '+(sc.chapter+1)+' →</button></section></main>';
 }
 function sceneWardrobeScreen(sc=current()){
  const actor=styleActor(sc),p=SCENE_STYLE_PROFILES[sceneStyleProfile(sc)],w=wallet(),items=styleOptions(sc);

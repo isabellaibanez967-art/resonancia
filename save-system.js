@@ -51,7 +51,8 @@ const SaveSystem = (() => {
     out.chapterStarted=s.chapterStarted===undefined?-1:s.chapterStarted;ensure(int(out.chapterStarted,-1,TOTAL_CHAPTERS-1));
     out.sceneOutfits={};ensure(object(s.sceneOutfits??{})&&Object.keys(s.sceneOutfits??{}).length<=3000);
     for(const [id,v] of Object.entries(s.sceneOutfits??{})){ensure(own(STORY,id)&&object(v)&&own(PERSON,v.actor)&&int(v.outfit,0,WARDROBE.length-1)&&int(v.kind,0,2));out.sceneOutfits[id]={actor:v.actor,outfit:v.outfit,kind:v.kind}}
-    if(s.chapterMerit!==undefined){ensure(int(s.chapterMerit,0,100000));out.chapterMerit=s.chapterMerit}if(s.met!==undefined)out.met=unique(s.met,id=>own(PERSON,id),Object.keys(PERSON).length);
+    if(s.chapterMerit!==undefined){ensure(int(s.chapterMerit,0,100000));out.chapterMerit=s.chapterMerit}
+    if(s.chapterMemoryProgress!==undefined){const p=s.chapterMemoryProgress;ensure(object(p)&&int(p.chapter,0,TOTAL_CHAPTERS-1)&&int(p.friend,0,100000)&&int(p.romance,0,100000)&&(p.friendRoute===null||chapterFriendEligible(p.friendRoute))&&(p.romanceRoute===null||own(ROUTES,p.romanceRoute)));out.chapterMemoryProgress={chapter:p.chapter,friend:p.friend,romance:p.romance,friendRoute:p.friendRoute,romanceRoute:p.romanceRoute};}if(s.met!==undefined)out.met=unique(s.met,id=>own(PERSON,id),Object.keys(PERSON).length);
     const c=campus(s.campus);if(c!==undefined)out.campus=c;
     if(s.correspondence!==undefined){ensure(object(s.correspondence));out.correspondence={};for(const [k,v] of Object.entries(s.correspondence)){ensure(own(JOURNAL_LETTERS,k)&&int(v,0,1));out.correspondence[k]=v}}
     return out;
@@ -61,7 +62,7 @@ const SaveSystem = (() => {
     ensure(Array.isArray(a)&&a.length<=8000);
     return a.map(m=>{
       ensure(object(m)&&own(MOMENTS,m.id)&&str(m.name,35)&&m.name.trim()&&int(m.look,0,LOOKS.length-1)&&int(m.outfit,0,WARDROBE.length-1)&&validHair(m.hair??"natural"));
-      ensure(m.place===undefined||str(m.place,160));const meta=MOMENTS[m.id];ensure(m.route===meta.route&&(own(ROUTES,m.route)||m.route==="seraphine"||(meta.kind==="friendship"&&own(PERSON,m.route)&&own(CG_ROUTES,m.route))));
+      ensure(m.place===undefined||str(m.place,160));const meta=MOMENTS[m.id];ensure(m.route===meta.route&&(own(ROUTES,m.route)||m.route==="seraphine"||((meta.kind==="friendship"||meta.kind==="chapter_friend")&&own(PERSON,m.route)&&own(CG_ROUTES,m.route))));
       return {id:m.id,route:meta.route,title:meta.title,chapter:meta.chapter,name:m.name,look:m.look,outfit:m.outfit,hair:hairOf(m.hair),...(m.place!==undefined?{place:m.place}:{})};
     });
   }
