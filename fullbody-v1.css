@@ -1,0 +1,41 @@
+/* Full-length staging. Art has a painted transparent silhouette. */
+.studio-previewart:has(.full-avatar){background:radial-gradient(ellipse at center,#fff9fa,#e4d2e8 75%);min-height:0}
+.full-avatar{display:block;background-position:center;background-size:contain;background-repeat:no-repeat;aspect-ratio:1/2;width:100%;max-height:620px;position:relative}
+.full-avatar[aria-busy=true]:before{content:"Preparando avatar…";position:absolute;inset:45% 0 auto;text-align:center;font-size:.8rem;color:#775b75}
+.studio-modal .full-avatar{height:min(70svh,760px);width:min(400px,75vw);max-height:none}
+.studio-panel .skin-palette,.shoe-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.skin-option,.shoe-option{border:1px solid #d7c1d5;background:#fffafd;border-radius:12px;min-height:68px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:.78rem;color:#543654;text-align:center}
+.skin-option.selected,.shoe-option.selected{outline:2px solid #986490;background:#f4e5f1}
+.skin-option i{width:35px;height:35px;border-radius:50%;border:1px solid #73504d44;box-shadow:inset 0 0 0 2px #ffffff33}
+.skin-custom{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:22px}
+.skin-custom input{height:42px;width:65px;border:1px solid #cbb5cb;border-radius:9px;background:white}
+.shoe-art{display:block;width:100%;aspect-ratio:1;background-image:url('assets/real/avatar-shoes.webp');background-size:200% 200%;background-repeat:no-repeat}
+.shoe-default{height:60px;display:grid;place-items:center;color:#80667c}
+.game .stage:has(.full-cast-member){height:clamp(330px,51vh,630px)}
+.game .scene-cast:has(.full-cast-member){display:flex;align-items:flex-end;justify-content:center;gap:clamp(6px,2vw,30px);width:100%;height:100%;padding:0 0 0 14%}
+.game .scene-cast .full-cast-member{aspect-ratio:2/3;width:auto;max-width:43%;height:100%;margin:0!important;background:none;overflow:visible;align-self:flex-end;flex:0 1 auto}
+.game .scene-avatar.full-cast-member{aspect-ratio:1/2}
+.game .scene-avatar.full-cast-member .full-avatar{height:100%;width:100%;max-height:none;aspect-ratio:auto;animation:full-enter .4s ease-out,full-breathe 5.2s ease-in-out .4s infinite;transform-origin:50% 100%}
+.game .scenechar.full-cast-member .portrait.npc-fullbody,.date-scene .portrait.npc-fullbody,.social-scene .portrait.npc-fullbody{clip-path:none!important;aspect-ratio:2/3!important;border:0!important;border-radius:0!important;background-color:transparent!important;box-shadow:none!important;filter:drop-shadow(0 6px 5px #1a102b35);transform-origin:50% 100%;animation:full-enter .36s ease-out,full-breathe 4.8s ease-in-out .36s infinite!important}
+.game .scenechar.full-cast-member .portrait.npc-fullbody{height:100%!important;width:100%!important}
+.game[data-mood="romance"] .scenechar .npc-fullbody,.game[data-mood="happy"] .scenechar .npc-fullbody{animation:full-enter .36s ease-out,full-lean 3.6s ease-in-out .36s infinite!important}
+.game[data-mood="tense"] .scenechar .npc-fullbody,.game[data-mood="angry"] .scenechar .npc-fullbody{animation:full-enter .36s ease-out,full-tense 1.4s ease-in-out .36s 2!important}
+@keyframes full-enter{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@keyframes full-breathe{0%,100%{scale:1 1;rotate:0deg}50%{scale:1 1.008;rotate:.28deg}}
+@keyframes full-lean{0%,100%{scale:1;rotate:0deg}50%{scale:1.012 1.008;rotate:-.65deg}}
+@keyframes full-tense{0%,100%{translate:0 0}45%{translate:1.5px 0}65%{translate:-1.5px 0}}
+.social-scene:has(.npc-fullbody),.date-scene:has(.npc-fullbody){position:relative;height:clamp(310px,48vh,530px);min-height:0;isolation:isolate;overflow:hidden}
+.social-scene .npc-fullbody,.date-scene .npc-fullbody{position:absolute!important;bottom:0!important;top:auto!important;left:50%!important;translate:-50% 0;width:auto!important;height:96%!important;max-width:45%!important;margin:0!important;z-index:1}
+.social-scene h1,.social-scene>.eyebrow,.date-scene h1{position:relative;z-index:2;text-shadow:0 2px 9px #000}
+@media(max-width:620px){.studio-preview .full-avatar{height:210px;width:100%;max-height:210px;aspect-ratio:1/2}.game .stage:has(.full-cast-member){height:clamp(260px,40vh,420px)}.game .scene-cast:has(.full-cast-member){padding-left:23%;gap:1px}.game .scene-cast .full-cast-member{max-width:48%}.game .stage:has(.full-cast-member) .scene-info{max-width:33%;width:33%}.studio-panel .skin-palette,.shoe-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.full-avatar,.npc-fullbody,.game .scenechar .portrait.npc-fullbody,.game .scene-avatar .full-avatar{animation:none!important;translate:none!important;rotate:none!important;scale:1!important}}
+body[data-stream-mode="true"][data-screen="game"] .game .stage:has(.full-cast-member){height:clamp(240px,43vh,530px)}
+
+.game .stage .scene-cast:has(.full-cast-member){width:100%;margin-left:0;padding-left:19%;gap:clamp(5px,2vw,24px)}
+.game .stage .scene-cast .scene-avatar.full-cast-member,.game .stage .scene-cast .scenechar.full-cast-member{height:100%;max-width:42%;width:auto;transform:none!important;margin:0!important;aspect-ratio:2/3}
+.game .stage .scene-cast .scene-avatar.full-cast-member{aspect-ratio:1/2}
+.game[data-mood="warm"] .scenechar .npc-fullbody{animation:full-enter .36s ease-out,full-lean 3.6s ease-in-out .36s infinite!important}
+.game[data-mood="surprise"] .scenechar .npc-fullbody{animation:full-surprise .5s ease-out,full-breathe 4.8s ease-in-out .5s infinite!important}
+@keyframes full-surprise{0%,100%{translate:0 0}38%{translate:0 -6px}}
+@media(max-width:620px){.game .stage .scene-cast:has(.full-cast-member){padding-left:12%;padding-top:0;gap:0}.game .stage.has-companion .scene-cast .scene-avatar.full-cast-member,.game .stage.has-companion .scene-cast .scenechar.full-cast-member{width:48%;max-width:48%;height:100%}.game .stage.has-companion:has(.full-cast-member) .scene-info{max-width:34%;width:34%}}
+@media(prefers-reduced-motion:reduce){.game[data-mood] .scenechar .npc-fullbody,.game .scene-avatar .full-avatar{animation:none!important}}
