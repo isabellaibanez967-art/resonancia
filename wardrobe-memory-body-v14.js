@@ -161,14 +161,40 @@ function downloadCGRequest(m){
  const url=URL.createObjectURL(new Blob([JSON.stringify(request,null,2)],{type:"application/json"}));
  const a=document.createElement("a");a.href=url;a.download="Resonancia_solicitud_"+m.id+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+
+async function downloadCGReferences(m){
+ const art=memoryNpcArt(m.route);
+ const [avatar,npc]=await Promise.all([
+  avatarTile(m.look,m.outfit,m.hair,AVATAR_HD_SIZE,skinOf(m.skin)),loadPhoto(art.src)
+ ]);
+ const canvas=makeCanvas(1600,1050),g=canvas.getContext("2d");
+ g.fillStyle="#20192d";g.fillRect(0,0,1600,1050);
+ g.fillStyle="#e6daee";g.font="bold 42px system-ui, sans-serif";g.fillText("RESONANCIA · Referencias para ilustración",48,65);
+ g.fillStyle="#f8f1fc";g.font="27px system-ui, sans-serif";
+ function line(value,x,y,width){let s=String(value??"");while(s.length>1&&g.measureText(s).width>width)s=s.slice(0,-2)+"…";g.fillText(s,x,y);}
+ line(m.title,48,112,1504);
+ g.fillStyle="#b6a7ce";g.font="22px system-ui, sans-serif";line(m.id+" · Capítulo "+(m.chapter+1)+" · "+(m.place||"Academia"),48,148,1504);
+ function panel(im,x,y,w,h){
+  g.fillStyle="#342946";g.fillRect(x,y,w,h);g.save();
+  g.beginPath();g.rect(x,y,w,h);g.clip();
+  const z=Math.min(w/im.width,h/im.height);g.drawImage(im,x+(w-im.width*z)/2,y+(h-im.height*z)/2,im.width*z,im.height*z);g.restore();
+ }
+ panel(avatar,48,180,736,720);panel(cropPhoto(npc,art.cell,art.cols,art.rows),816,180,736,720);
+ g.fillStyle="#f8f1fc";g.font="bold 29px system-ui, sans-serif";line("Avatar: "+m.name,48,936,736);line("NPC: "+(PERSON[m.route]?.name||m.route),816,936,736);
+ g.fillStyle="#d6c5e3";g.font="21px system-ui, sans-serif";line((LOOKS[m.look]||"Apariencia "+m.look)+" · "+(WARDROBE[m.outfit]||"Conjunto "+m.outfit),48,974,1504);
+ line("Escena con poses naturales e interacción; no reutilizar estas referencias como montaje final.",48,1012,1504);
+ const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download="Resonancia_referencias_"+m.id+".png";document.body.append(a);a.click();a.remove();
+}
+
 function originalCGControls(index){
- return '<div class="heroactions"><button type="button" class="btn ghost small" data-cg-request="'+index+'">Ficha para ilustrar</button><button type="button" class="btn ghost small" data-cg-import="'+index+'">Añadir ilustración original</button></div><p class="muted" style="font-size:.82rem" data-cg-status="'+index+'">Vista provisional hasta recibir tu ilustración personalizada.</p>';
+ return '<div class="heroactions"><button type="button" class="btn ghost small" data-cg-request="'+index+'">Ficha para ilustrar</button><button type="button" class="btn ghost small" data-cg-references="'+index+'">Referencias visuales</button><button type="button" class="btn ghost small" data-cg-import="'+index+'">Añadir ilustración original</button></div><p class="muted" style="font-size:.82rem" data-cg-status="'+index+'">Vista provisional hasta recibir tu ilustración personalizada.</p>';
 }
 document.addEventListener("click",e=>{
- const b=e.target.closest("button[data-cg-request],button[data-cg-import]");if(!b)return;
- const index=Number(b.dataset.cgRequest??b.dataset.cgImport),m=getMemoryList()[index];
+ const b=e.target.closest("button[data-cg-request],button[data-cg-references],button[data-cg-import]");if(!b)return;
+ const index=Number(b.dataset.cgRequest??b.dataset.cgReferences??b.dataset.cgImport),m=getMemoryList()[index];
  if(!m||!state||m.name!==state.name)return;
  if(b.dataset.cgRequest!==undefined){downloadCGRequest(m);return;}
+ if(b.dataset.cgReferences!==undefined){b.disabled=true;downloadCGReferences(m).catch(()=>notify("No se pudieron preparar las referencias visuales. Usá la ficha para ilustrar.")).finally(()=>{b.disabled=false});return;}
  const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";
  input.addEventListener("change",async()=>{
   if(!input.files?.[0])return;
