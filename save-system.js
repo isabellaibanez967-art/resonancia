@@ -38,7 +38,7 @@ const SaveSystem = (() => {
     if(s===null)return null;
     ensure(object(s)&&str(s.name,35)&&s.name.trim()&&
       (own(STORY,s.node)||own(ENDINGS,s.node))&&
-      PILLARS.some(p=>p[0]===s.pillar)&&["Ella","Él","Elle","Otro"].includes(s.pronouns)&&
+      (s.pillar==="Sin asignar"||PILLARS.some(p=>p[0]===s.pillar))&&["Ella","Él","Elle","Otro"].includes(s.pronouns)&&
       validHair(s.hair??"natural")&&int(s.look??0,0,LOOKS.length-1)&&int(s.outfit??0,0,WARDROBE.length-1)&&
       (s.route===null||s.route===undefined||own(ROUTES,s.route)));
     const out={name:s.name.trim(),look:s.look??0,outfit:s.outfit??0,hair:hairOf(s.hair),pillar:s.pillar,pronouns:s.pronouns,node:s.node,route:s.route??null,steps:score(s.steps,0,0,100000),flags:{},log:[]};
@@ -48,7 +48,7 @@ const SaveSystem = (() => {
     for(const k of ["trust","clues","risk","caution",...Object.keys(ROUTES)]){const v=score(s[k]);ensure(v!==null);out[k]=v}
     for(const e of s.log??[]){ensure(object(e)&&str(e.speaker,200)&&str(e.text,10000));out.log.push({speaker:e.speaker,text:e.text})}
     if(s.wallet!==undefined){ensure(object(s.wallet)&&int(s.wallet.balance,0,10000000));out.wallet={balance:s.wallet.balance,owned:unique(s.wallet.owned,i=>int(i,0,WARDROBE.length-1),WARDROBE.length),claims:unique(s.wallet.claims,k=>typeof k==="string"&&/^(daily_\d{4}-\d{2}-\d{2}|[a-z]+_\d{4})$/.test(k),10000)};ensure(out.wallet.owned.includes(out.outfit))}
-    if(s.met!==undefined)out.met=unique(s.met,id=>own(PERSON,id),Object.keys(PERSON).length);
+    if(s.chapterMerit!==undefined){ensure(int(s.chapterMerit,0,100000));out.chapterMerit=s.chapterMerit}if(s.met!==undefined)out.met=unique(s.met,id=>own(PERSON,id),Object.keys(PERSON).length);
     const c=campus(s.campus);if(c!==undefined)out.campus=c;
     if(s.correspondence!==undefined){ensure(object(s.correspondence));out.correspondence={};for(const [k,v] of Object.entries(s.correspondence)){ensure(own(JOURNAL_LETTERS,k)&&int(v,0,1));out.correspondence[k]=v}}
     return out;
