@@ -152,12 +152,32 @@ function avatarURL(look,outfit,hair,size=AVATAR_HD_SIZE){
  }
  return coloredCache.get(key);
 }
+/* Render the main portrait immediately and catalogue previews only near the viewport.
+ * A changing selection cancels stale queued work, keeping mobile scrolling responsive. */
+const avatarPending=new WeakMap(),avatarQueue=[],avatarObserved=new Set();
+let avatarRunning=0,avatarObserver=null,avatarTick=false;
+function avatarJobMatches(node,job){return node.isConnected&&avatarPending.get(node)===job&&node.dataset.avatarLook===job.look&&node.dataset.avatarOutfit===job.outfit&&node.dataset.avatarHair===job.hair}
+function avatarSchedule(){
+ if(avatarTick)return;avatarTick=true;
+ requestAnimationFrame(()=>{avatarTick=false;while(avatarRunning<2&&avatarQueue.length){
+  const job=avatarQueue.shift(),node=job.node;if(!avatarJobMatches(node,job))continue;
+  avatarRunning++;
+  avatarURL(+job.look,+job.outfit,job.hair,job.size).then(url=>{
+   if(!avatarJobMatches(node,job))return;
+   node.style.backgroundImage="url('"+url+"')";node.style.backgroundSize="100% 100%";node.style.backgroundPosition="center";node.dataset.recolored="true";node.removeAttribute("aria-busy");
+  }).catch(()=>{if(avatarJobMatches(node,job)){node.dataset.recolored="error";node.removeAttribute("aria-busy")}}).finally(()=>{avatarRunning--;avatarSchedule()});
+ }});
+}
+function avatarEnqueue(job,priority=false){if(job.queued)return;job.queued=true;priority?avatarQueue.unshift(job):avatarQueue.push(job);avatarSchedule()}
 function hydrateAvatarColors(root){
+ for(const node of avatarObserved)if(!node.isConnected){avatarObserver.unobserve(node);avatarObserved.delete(node)}
+ if("IntersectionObserver" in window&&!avatarObserver)avatarObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;avatarObserver.unobserve(entry.target);avatarObserved.delete(entry.target);const job=avatarPending.get(entry.target);if(job)avatarEnqueue(job)}},{rootMargin:"260px"});
  for(const node of root.querySelectorAll("[data-avatar-hair]")){
-  const {avatarLook,avatarOutfit,avatarHair}=node.dataset;
-  if(node.closest?.(".scene-avatar")&&+avatarLook<=1&&[0,2,3].includes(+avatarOutfit)&&typeof hydrateSceneAvatar==="function"){hydrateSceneAvatar(node);continue}
-  const isThumb=!!node.closest?.(".catalog-button,.wardrobe-grid,.studio-catalog");
-  const size=isThumb?AVATAR_THUMB_SIZE:AVATAR_HD_SIZE;
-  avatarURL(+avatarLook,+avatarOutfit,avatarHair,size).then(url=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair){node.style.backgroundImage="url('"+url+"')";node.style.backgroundSize="100% 100%";node.style.backgroundPosition="center";node.dataset.recolored="true"}}).catch(()=>{if(node.isConnected&&node.dataset.avatarHair===avatarHair)node.dataset.recolored="error"});
+  const {avatarLook:look,avatarOutfit:outfit,avatarHair:hair}=node.dataset;
+  if(node.closest?.(".scene-avatar")&&+look<=1&&[0,2,3].includes(+outfit)&&typeof hydrateSceneAvatar==="function"){hydrateSceneAvatar(node);continue}
+  const thumb=!!node.closest?.(".catalog-button,.wardrobe-grid,.studio-catalog"),size=thumb?AVATAR_THUMB_SIZE:AVATAR_HD_SIZE;
+  const old=avatarPending.get(node);if(old&&old.look===look&&old.outfit===outfit&&old.hair===hair&&old.size===size&&node.dataset.recolored!=="error")continue;
+  const job={node,look,outfit,hair,size,queued:false};avatarPending.set(node,job);node.dataset.recolored="pending";node.setAttribute("aria-busy","true");
+  if(thumb&&avatarObserver){avatarObserver.unobserve(node);avatarObserver.observe(node);avatarObserved.add(node)}else avatarEnqueue(job,true);
  }
 }

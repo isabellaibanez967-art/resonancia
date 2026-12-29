@@ -1,4 +1,18 @@
 /* Resonancia · edición de lectura, navegación y guardados profesionales. */
+const PRO_RECOVERY_KEY="resonancia.previous.v1";
+function proArchiveActive(){
+ if(!state)return true;
+ try{const raw=JSON.stringify(SaveSystem.pack(state,unlocked,getMemoryList()));if(new Blob([raw]).size>SaveSystem.maxBytes)return false;localStorage.setItem(PRO_RECOVERY_KEY,raw);return localStorage.getItem(PRO_RECOVERY_KEY)===raw}catch{return false}
+}
+function proRecoveryData(){try{const raw=localStorage.getItem(PRO_RECOVERY_KEY);return raw?SaveSystem.parse(raw):null}catch{return null}}
+function proBeforeReplace(){return proArchiveActive()||confirm("No hay espacio para guardar automáticamente tu partida anterior. Descargá una copia para conservarla. ¿Continuar sin esa copia automática?")}
+function proRestorePrevious(){
+ const previous=proRecoveryData();if(!previous?.state)return;
+ if(!confirm("¿Recuperar la partida anterior? La partida actual se guardará como copia de recuperación si hay espacio."))return;
+ if(!proBeforeReplace())return;
+ try{SaveSystem.replace(previous);state=previous.state;unlocked=previous.endings;storageIssues.clear();proResetReader();returnScreen="home";setScreen("home");notify("Partida anterior recuperada.")}catch{notify("No se pudo recuperar. Probá descargar tus guardados antes de continuar.")}
+}
+function proRecoveryMarkup(){const previous=proRecoveryData()?.state;if(!previous)return "";return '<section class="panel pro-recovery" style="margin-top:16px"><h2>Partida anterior</h2><p class="muted">Copia automática antes de cambiar de historia: '+safe(previous.name)+' · Capítulo '+((STORY[previous.node]?.chapter??199)+1)+'</p><button class="btn ghost" data-pro="restore-previous">Recuperar partida anterior</button></section>'}
 const PRO_PREF_KEY="resonancia.reader.v1",PRO_SLOT_PREFIX="resonancia.slot.v1.";
 const proDefaults={size:"normal",layout:"pages",theme:"light",focus:false,feedback:true,relationships:false};
 function proReadPrefs(){try{const p=JSON.parse(localStorage.getItem(PRO_PREF_KEY)||"{}");return {size:["normal","large","extra"].includes(p.size)?p.size:"normal",layout:p.layout==="continuous"?"continuous":"pages",theme:["light","sepia","night"].includes(p.theme)?p.theme:"light",focus:p.focus===true,feedback:p.feedback!==false,relationships:p.relationships===true}}catch{return {...proDefaults}}}
@@ -42,7 +56,7 @@ async function proSlot(action,i){
  if(proBusy||![1,2,3].includes(i))return;const raw=proSlotRaw(i);if(action==="slot-save"&&(!state||(raw&&!confirm("¿Sobrescribir únicamente esta ranura? Tu partida actual no se modificará."))))return;
  if(action==="slot-load"&&(!raw||!confirm("¿Cargar esta ranura? Reemplazará la partida activa. Las otras ranuras se conservan.")))return;
  proBusy=true;try{if(action==="slot-save"){const data=await SaveSystem.packVerified(state,unlocked,getMemoryList());const json=JSON.stringify(data);if(new Blob([json]).size>SaveSystem.maxBytes)throw Error("size");localStorage.setItem(PRO_SLOT_PREFIX+i,json);if(proSlotRaw(i)!==json)throw Error("write");notify("Partida guardada en la ranura "+i+".");render()}
- else{const {data}=await SaveSystem.parseVerified(raw);SaveSystem.replace(data);state=data.state;unlocked=data.endings;storageIssues.clear();proResetReader();setScreen("home");notify("Partida "+i+" cargada.")}}catch{notify("No se pudo "+(action==="slot-save"?"guardar":"cargar")+". Revisá el espacio disponible y descargá una copia.")}finally{proBusy=false}
+ else{const {data}=await SaveSystem.parseVerified(raw);if(!proBeforeReplace())return;SaveSystem.replace(data);state=data.state;unlocked=data.endings;storageIssues.clear();proResetReader();setScreen("home");notify("Partida "+i+" cargada.")}}catch{notify("No se pudo "+(action==="slot-save"?"guardar":"cargar")+". Revisá el espacio disponible y descargá una copia.")}finally{proBusy=false}
 }
 function routePortraitStyle(id){
  if(NEW_ART[id])return newArtStyle(id);
@@ -63,6 +77,7 @@ function proInitEvents(){
  if(b.dataset.proPref){const k=b.dataset.proPref,v=b.dataset.proValue;if(k==="feedback")proPrefs.feedback=v==="true";else if(k==="layout"&&["pages","continuous"].includes(v))proPrefs.layout=v;else if(k==="theme"&&["light","sepia","night"].includes(v))proPrefs.theme=v;proSavePrefs();render();return}
  if(act==="stream"){proStream=!proStream;proPageNumber=0;render();return}if(act==="focus"){proPrefs.focus=!proPrefs.focus;proSavePrefs();document.body.dataset.readerFocus=String(proPrefs.focus);b.setAttribute("aria-pressed",String(proPrefs.focus));b.textContent=proPrefs.focus?"Mostrar escenario":"Modo lectura"}
  if(act==="page-prev"||act==="page-next")proPage(act==="page-prev"?-1:1);
+ if(act==="restore-previous")proRestorePrevious();
  if(act==="slot-save"||act==="slot-load")proSlot(act,Number(b.dataset.slot));
  if(act==="route-plan"&&ROUTES[b.dataset.routeId]){proPlan=b.dataset.routeId;render();notify("Encuentro marcado. Creá una partida nueva para elegir esta ruta desde el comienzo.")}
  if(act==="route-start"&&state?.node==="night"&&!state.route){const i=Number(b.dataset.routeIndex);const option=STORY.night.choices[i];if(option&&ROUTES[option.flag]){proPlan=null;choice(i)}}
