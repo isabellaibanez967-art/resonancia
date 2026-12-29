@@ -1,4 +1,4 @@
-/* Catálogo original. Cada combinación es una fotografía de vestuario, no un dibujo. */
+/* Catálogo de vestuario y recuerdos de Resonancia. */
 const WARDROBE=["Uniforme de Resonancia","Casual marfil","Rebelde nocturno","Gala carmesí","Cárdigan burdeos","Cuello alto negro","Camisa celeste","Blazer ciruela","Chaqueta oliva","Lino claro","Denim","Gabardina crema","Tweed académico","Seda rosa","Terciopelo esmeralda","Uniforme plata","Chaqueta universitaria","Gótico negro","Pijama violeta","Gala negra y oro","Uniforme azul y oro","Varsity celeste","Cárdigan crema trenzado","Gala ciruela bordada","Gótico plata","Traje musgo","Blusa de encaje marfil","Cárdigan rosa pastel","Denim con capucha","Gala blanca","Punk carmesí","Suéter lavanda","Blusa menta","Gala rosa dorada","Biker carbón","Abrigo burdeos","Gala de las estrellas","Seda esmeralda","Suéter amarillo","Uniforme lunar","Uniforme con lazo","Vestido lavanda bordado","Blusa rosa perlada","Vestido gótico de terciopelo","Vestido carmesí de gala","Blusa marinera celeste","Vestido turquesa y oro","Cárdigan marfil de encaje","Vestido estelar","Blusa de seda rosa","Blazer con pañuelo","Cárdigan botánico","Vestido champán","Uniforme zafiro","Chaqueta invernal blanca","Blusa gótica ciruela","Blusa amarilla de verano","Cárdigan rosa académico","Vestido esmeralda","Vestido lunar de plata","Gala del pacto azul","Vestido del pacto azul","Gala del eco violeta","Vestido del eco violeta","Gala del archivo esmeralda","Vestido del archivo esmeralda"];
 
 // The pronoun chooses the initial wardrobe selection; staples are shared.
@@ -40,54 +40,77 @@ function memoryNpcArt(id){
  return {src:"assets/real/"+tile[0]+".jpg",cell:tile[1],cols:2,rows:2};
 }
 function memoryNpcStyle(id){const a=memoryNpcArt(id);return "background-image:url("+a.src+");background-size:"+(a.cols*100)+"% "+(a.rows*100)+"%;background-position:"+(a.cols>1?a.cell%a.cols*100/(a.cols-1):50)+"% "+(a.rows>1?Math.floor(a.cell/a.cols)*100/(a.rows-1):50)+"%;background-repeat:no-repeat;"}
-function memoryPortrait(c){const size=Math.max(800,c.width,c.height),out=makeCanvas(size),g=out.getContext("2d");const z=Math.min(size/c.width,size/c.height);
+function memoryPortrait(c){
+ const size=Math.max(800,c.width,c.height),out=makeCanvas(size),g=out.getContext("2d"),z=Math.min(size/c.width,size/c.height);
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(c,(size-c.width*z)/2,size-c.height*z,c.width*z,c.height*z);
- // Preserve genuine transparent sprite edges. Feather only opaque legacy tiles.
  const corner=g.getImageData(0,0,1,1).data[3]+g.getImageData(size-1,0,1,1).data[3]+g.getImageData(0,size-1,1,1).data[3]+g.getImageData(size-1,size-1,1,1).data[3];
- if(corner>850){g.globalCompositeOperation="destination-in";const side=g.createLinearGradient(0,0,size,0);side.addColorStop(0,"#0000");side.addColorStop(.10,"#000");side.addColorStop(.9,"#000");side.addColorStop(1,"#0000");g.fillStyle=side;g.fillRect(0,0,size,size);g.globalCompositeOperation="source-over";}
+ if(corner>850){
+  // A few legacy photographs are opaque. Remove only their connected studio
+  // backdrop when possible, not pixels from the face or hair.
+  if(typeof avatarBackgroundMask==="function"){
+   try{const im=g.getImageData(0,0,size,size),alpha=avatarBackgroundMask(out);for(let i=0;i<alpha.length;i++)im.data[4*i+3]=Math.min(im.data[4*i+3],alpha[i]);g.putImageData(im,0,0)}catch{}
+  }else{
+   g.globalCompositeOperation="destination-in";const side=g.createLinearGradient(0,0,size,0);side.addColorStop(0,"#0000");side.addColorStop(.055,"#000");side.addColorStop(.945,"#000");side.addColorStop(1,"#0000");g.fillStyle=side;g.fillRect(0,0,size,size);g.globalCompositeOperation="source-over";
+  }
+ }
  return out;
 }
 function memoryCover(g,im,w,h){const z=Math.max(w/im.width,h/im.height);g.drawImage(im,(w-im.width*z)/2,(h-im.height*z)/2,im.width*z,im.height*z)}
+// Portraits are anchored at the same lower edge. The maximum overlap is
+// confined to the outside shoulders: the two head areas cannot cover each other.
+function memorySceneLayout(category,round,w=1920,h=1280){
+ const size=category==="romance"?1080:category==="friend"?1000:category==="coop"?1020+(round%3)*12:1020;
+ const margin=category==="romance"?-24:16,step=w-size-margin;
+ return {left:{x:margin,y:h-size,size},right:{x:step,y:h-size,size},headGap:step-margin-size*.76};
+}
+function memoryDrawSubject(g,subject,frame,w,h,category){
+ const {x,y,size}=frame;
+ g.save();g.globalAlpha=1;g.drawImage(subject,x,y,size,size);g.restore();
+ // Subtle light harmonization, clipped to the original transparent subject,
+ // without washing out the avatar's saved hair / skin / clothing colors.
+}
 async function composeMemory(m){
  const w=1920,h=1280,c=makeCanvas(w,h),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
- const category=Object.values(CHAPTER_MEMORY_KINDS).includes(MOMENTS[m.id]?.kind)?memoryCategory(MOMENTS[m.id]):"other",art=memoryNpcArt(m.route),cooperative=MOMENTS[m.id]?.kind==="coop",round=cooperative?Math.max(0,Math.min(4,Number(m.id.split("_")[1])-1)):0,loc=cooperative?[2,3,1,0,2][round]:memoryLocation(m.place||"Academia");
+ const category=Object.values(CHAPTER_MEMORY_KINDS).includes(MOMENTS[m.id]?.kind)?memoryCategory(MOMENTS[m.id]):MOMENTS[m.id]?.kind==="friendship"?"friend":"other",art=memoryNpcArt(m.route),cooperative=MOMENTS[m.id]?.kind==="coop",round=cooperative?Math.max(0,Math.min(4,Number(m.id.split("_")[1])-1)):0,loc=cooperative?[2,3,1,0,2][round]:memoryLocation(m.place||"Academia");
  const [avatar,npc,backdrop,pair]=await Promise.all([
   avatarTile(m.look,m.outfit,m.hair),loadPhoto(art.src),sceneryTile(loc).catch(()=>null),
   originalPair(m)?loadPhoto("assets/real/pair_"+m.route+".jpg").catch(()=>null):Promise.resolve(null)
  ]);
  g.fillStyle="#23192d";g.fillRect(0,0,w,h);
- if(backdrop)memoryCover(g,backdrop,w,h);
- if(cooperative){const aura=g.createRadialGradient(w*.5,h*.33,40,w*.5,h*.33,w*.63);aura.addColorStop(0,["rgba(255,220,155,.24)","rgba(140,180,255,.32)","rgba(255,192,136,.24)","rgba(160,245,212,.24)","rgba(215,175,255,.32)"][round]);aura.addColorStop(1,"rgba(60,35,80,.15)");g.fillStyle=aura;g.fillRect(0,0,w,h);}
- const wash=g.createLinearGradient(0,0,w,h);wash.addColorStop(0,category==="friend"?"rgba(38,100,125,.16)":category==="romance"?"rgba(120,41,67,.25)":"rgba(42,26,66,.23)");wash.addColorStop(.55,"rgba(33,18,36,.08)");wash.addColorStop(1,category==="friend"?"rgba(95,160,140,.16)":category==="romance"?"rgba(220,105,91,.30)":"rgba(155,87,74,.22)");g.fillStyle=wash;g.fillRect(0,0,w,h);
+ if(backdrop){
+  // Maintain the setting while bringing both faces into the same focal plane.
+  g.save();g.filter="blur(2.4px)";memoryCover(g,backdrop,w,h);g.restore();
+  const backdropLight=g.createLinearGradient(0,0,0,h);backdropLight.addColorStop(0,"rgba(255,231,193,.09)");backdropLight.addColorStop(.6,"rgba(39,30,45,.02)");backdropLight.addColorStop(1,"rgba(28,23,38,.17)");g.fillStyle=backdropLight;g.fillRect(0,0,w,h);
+ }
+ if(cooperative){const aura=g.createRadialGradient(w*.5,h*.33,40,w*.5,h*.33,w*.63);aura.addColorStop(0,["rgba(255,220,155,.24)","rgba(140,180,255,.32)","rgba(255,192,136,.24)","rgba(160,245,212,.24)","rgba(215,175,255,.32)"][round]);aura.addColorStop(1,"rgba(60,35,80,.10)");g.fillStyle=aura;g.fillRect(0,0,w,h);}
+ const wash=g.createLinearGradient(0,0,w,h);wash.addColorStop(0,category==="friend"?"rgba(38,100,125,.09)":category==="romance"?"rgba(120,41,67,.12)":"rgba(42,26,66,.13)");wash.addColorStop(.55,"rgba(33,18,36,.03)");wash.addColorStop(1,category==="friend"?"rgba(95,160,140,.08)":category==="romance"?"rgba(220,105,91,.14)":"rgba(155,87,74,.11)");g.fillStyle=wash;g.fillRect(0,0,w,h);
  if(pair){const p=cropPhoto(pair,m.look,2,2);g.save();g.beginPath();g.rect(0,0,w,h);g.clip();memoryCover(g,p,w,h);g.restore();}
  else{
-  const right=cropPhoto(npc,art.cell,art.cols,art.rows);
-  // Compositions alternate so successive chapters do not always repeat the same framing.
+  const right=cropPhoto(npc,art.cell,art.cols,art.rows),left=memoryPortrait(avatar),other=memoryPortrait(right);
   const orientation=(m.title||"").split("").reduce((a,b)=>a+b.charCodeAt(0),0)%2;
-  const left=memoryPortrait(avatar),other=memoryPortrait(right);
-  const glow=g.createRadialGradient(w*.5,h*.32,60,w*.5,h*.32,w*.45);glow.addColorStop(0,"rgba(255,218,170,.26)");glow.addColorStop(1,"rgba(255,218,170,0)");g.fillStyle=glow;g.fillRect(0,0,w,h);
-  g.save();g.globalAlpha=.98;
-  if(cooperative){const frames=[[90,120,1170,690,58,1250],[70,180,1120,715,110,1170],[15,52,1280,685,120,1180],[138,165,1130,690,105,1195],[15,-15,1370,630,-10,1370]][round];g.drawImage(orientation?other:left,frames[0],frames[1],frames[2],frames[2]);g.drawImage(orientation?left:other,frames[3],frames[4],frames[5],frames[5]);}
-  else if(category==="friend"){g.drawImage(orientation?other:left,10,210,1090,1090);g.drawImage(orientation?left:other,815,198,1100,1100);}
-  else if(category==="romance"){g.drawImage(orientation?other:left,35,25,1345,1345);g.drawImage(orientation?left:other,605,8,1360,1360);}
-  else{g.drawImage(orientation?other:left,66,80,1220,1220);g.drawImage(orientation?left:other,684,52,1255,1255);}g.restore();
+  const layout=memorySceneLayout(cooperative?"coop":category,round,w,h);
+  const glow=g.createRadialGradient(w*.5,h*.19,40,w*.5,h*.32,w*.54);glow.addColorStop(0,"rgba(255,227,184,.14)");glow.addColorStop(1,"rgba(255,218,170,0)");g.fillStyle=glow;g.fillRect(0,0,w,h);
+  // Render the two upper bodies side by side, not one over the other's face.
+  memoryDrawSubject(g,orientation?other:left,layout.left,w,h,category);
+  memoryDrawSubject(g,orientation?left:other,layout.right,w,h,category);
+  // Shared warm light unifies the scene; extremely low opacity protects color.
+  const shared=g.createLinearGradient(0,0,0,h);shared.addColorStop(0,"rgba(255,238,215,.04)");shared.addColorStop(.55,"rgba(255,238,215,0)");shared.addColorStop(1,"rgba(34,22,42,.08)");g.fillStyle=shared;g.fillRect(0,0,w,h);
  }
- // Full-bleed visual memory: no frames, labels or watermarks over the illustration.
- if(category==="romance"&&MOMENTS[m.id]?.kind===CHAPTER_MEMORY_KINDS.romance){g.save();g.globalCompositeOperation="screen";for(let k=0;k<12;k++){const x=((k*357+137*m.chapter)%w),y=((k*173+51*m.chapter)%h);if(x>w*.24&&x<w*.76&&y<h*.79)continue;const radius=12+(k%4)*9,b=g.createRadialGradient(x,y,0,x,y,radius);b.addColorStop(0,"rgba(255,201,161,.35)");b.addColorStop(1,"rgba(255,201,161,0)");g.fillStyle=b;g.fillRect(x-radius,y-radius,radius*2,radius*2)}g.restore();}
- const vignette=g.createRadialGradient(w*.5,h*.42,w*.28,w*.5,h*.47,w*.72);vignette.addColorStop(0,"rgba(23,14,33,0)");vignette.addColorStop(1,"rgba(23,14,33,.28)");g.fillStyle=vignette;g.fillRect(0,0,w,h);
+ if(category==="romance"&&MOMENTS[m.id]?.kind===CHAPTER_MEMORY_KINDS.romance){g.save();g.globalCompositeOperation="screen";for(let k=0;k<10;k++){const x=((k*357+137*m.chapter)%w),y=((k*173+51*m.chapter)%h);if(y>h*.24)continue;const radius=12+(k%4)*9,b=g.createRadialGradient(x,y,0,x,y,radius);b.addColorStop(0,"rgba(255,201,161,.19)");b.addColorStop(1,"rgba(255,201,161,0)");g.fillStyle=b;g.fillRect(x-radius,y-radius,radius*2,radius*2)}g.restore();}
+ const vignette=g.createRadialGradient(w*.5,h*.42,w*.32,w*.5,h*.47,w*.75);vignette.addColorStop(0,"rgba(23,14,33,0)");vignette.addColorStop(1,"rgba(23,14,33,.18)");g.fillStyle=vignette;g.fillRect(0,0,w,h);
  return c;
 }
 function memoryArt(m){
- const key=JSON.stringify([m.id,m.name,m.look,m.outfit,hairOf(m.hair),m.place]);
+ const key=JSON.stringify(["cg-v2",m.id,m.name,m.look,m.outfit,hairOf(m.hair),m.place]);
  if(!memoryArtCache.has(key)){
-  if(memoryArtCache.size>=20)memoryArtCache.delete(memoryArtCache.keys().next().value);
-  const task=composeMemory(m).then(c=>c.toDataURL("image/jpeg",.95));memoryArtCache.set(key,task);task.catch(()=>memoryArtCache.delete(key));
+  if(memoryArtCache.size>=8)memoryArtCache.delete(memoryArtCache.keys().next().value);
+  const task=composeMemory(m).then(c=>c.toDataURL("image/png"));memoryArtCache.set(key,task);task.catch(()=>memoryArtCache.delete(key));
  }return memoryArtCache.get(key);
 }
 function loadMemoryPreview(img){
  if(img.dataset.artBusy)return;img.dataset.artBusy="true";
  let m;try{m=JSON.parse(img.dataset.memoryArt)}catch{return}
- memoryArt(m).then(url=>{if(img.isConnected){img.src=url;img.hidden=false;img.style.display="block";const placeholder=img.previousElementSibling;if(placeholder)placeholder.hidden=true;}}).catch(()=>{if(img.isConnected)img.dataset.artBusy="error";});
+ memoryArt(m).then(url=>{if(img.isConnected){img.src=url;img.hidden=false;img.style.display="block";const placeholder=img.previousElementSibling;if(placeholder){placeholder.hidden=true;placeholder.style.display="none";}}}).catch(()=>{if(img.isConnected){img.dataset.artBusy="error";const placeholder=img.previousElementSibling;if(placeholder)placeholder.textContent="No se pudo cargar la ilustración. Volvé a abrir el álbum."}});
 }
 function scheduleMemoryArt(){
  if(memoryArtPending)return;memoryArtPending=true;queueMicrotask(()=>{memoryArtPending=false;
@@ -96,8 +119,8 @@ function scheduleMemoryArt(){
  });
 }
 const memoryView=m=>{
- scheduleMemoryArt();const art=memoryNpcStyle(m.route),placeholder='<div class="memory-photo" style="margin:0;gap:0">'+avatarView(m.look,m.outfit,"",m.hair)+'<div class="photo-tile" role="img" aria-label="'+safe(PERSON[m.route].name)+'" style="'+art+'"></div></div>';
- return '<div class="memory-cinematic" style="overflow:hidden;border-radius:12px;background:#251a30;border:1px solid #d9bd9166"><div>'+placeholder+'</div><img data-memory-art="'+safe(JSON.stringify(m))+'" alt="'+safe(m.title+" · "+m.name+" y "+PERSON[m.route].name)+'" style="display:none;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain" hidden></div>';
+ scheduleMemoryArt();
+ return '<div class="memory-cinematic" style="overflow:hidden;border-radius:12px;background:#251a30;border:1px solid #d9bd9166"><div role="status" style="display:grid;place-items:center;aspect-ratio:3/2;color:#f4e8f1;padding:12px;text-align:center">Preparando tu ilustración…</div><img data-memory-art="'+safe(JSON.stringify(m))+'" alt="'+safe(m.title+" · "+m.name+" y "+PERSON[m.route].name)+'" style="display:none;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain" hidden></div>';
 };
 function getMemoryList(){return read(COLLECTION_KEY,[])}
 function unlockMemory(id,place){if(!MOMENTS[id]||!state)return;const meta=MOMENTS[id],list=getMemoryList(),m={id,route:meta.route,title:meta.title,chapter:meta.chapter,name:state.name,look:state.look??0,outfit:state.outfit??0,hair:hairOf(state.hair),...(typeof place==="string"?{place}: {})};
@@ -107,7 +130,7 @@ function wardrobe(){if(!state||ENDINGS[state.node])return '<main class="page"><h
 let galleryRoute="all",galleryMode="unlocked",galleryCategory="all",galleryPage=0;
 function gallery(){if(!state)return '<main class="page"><h1 class="heading">Álbum de recuerdos</h1><p>Comenzá tu historia para descubrir los personajes y ganar ilustraciones.</p><button class="btn primary" data-act="new">Comenzar historia</button></main>';const stored=getMemoryList(),list=stored.filter(m=>!state||m.name===state.name),unlockedIds=new Set(list.map(m=>m.id)),filtered=Object.entries(MOMENTS).filter(([id,m])=>(galleryRoute==="all"||m.route===galleryRoute)&&(galleryCategory==="all"||memoryCategory(m)===galleryCategory)&&(hasMet(m.route)||unlockedIds.has(id))&&(!m.wardrobe||unlockedIds.has(id))&&(m.kind!=="chapter"||unlockedIds.has(id))&&(galleryMode==="all"||unlockedIds.has(id))),pages=Math.max(1,Math.ceil(filtered.length/24));galleryPage=Math.min(galleryPage,pages-1);const entries=filtered.slice(galleryPage*24,galleryPage*24+24);
 return '<main class="page"><span class="eyebrow">Álbum personal</span><h1 class="heading">Recuerdos bajo la Cúpula</h1><p class="muted">Cada capítulo permite ganar una ilustración de amistad y otra romántica. Las decisiones de confianza y afinidad desbloquean cada una por separado. Cada recuerdo conserva el nombre, cabello y ropa del avatar al conseguirlo. Los recuerdos «Exclusivo de equipo» solo se consiguen resolviendo desafíos cooperativos en esa ruta.</p><div class="gallery-filter"><div class="heroactions"><button class="btn '+(galleryMode==="unlocked"?"primary":"ghost")+'" data-gallery-mode="unlocked" aria-pressed="'+(galleryMode==="unlocked")+'">Desbloqueados ('+list.length+')</button><button class="btn '+(galleryMode==="all"?"primary":"ghost")+'" data-gallery-mode="all" aria-pressed="'+(galleryMode==="all")+'">Todos</button></div><label class="field">Filtrar por personaje<select id="gallery-route"><option value="all">Todos los personajes</option>'+Object.entries(Object.fromEntries(Object.entries(PERSON).filter(([id])=>CG_ROUTES[id]))).filter(([id])=>hasMet(id)||list.some(m=>m.route===id)).map(([id,r])=>'<option value="'+id+'" '+(galleryRoute===id?"selected":"")+'>'+safe(r.name)+'</option>').join('')+'</select></label><label class="field">Tipo de recuerdo<select id="gallery-category">'+[["all","Todos"],["friend","Amistad"],["romance","Romance"],["other","Otros recuerdos"]].map(([id,label])=>'<option value="'+id+'" '+(galleryCategory===id?"selected":"")+'>'+label+'</option>').join("")+'</select></label></div>'+(!entries.length?'<p class="panel">Todavía no hay recuerdos de esta selección. Avanzá en la historia o compartí una cita.</p>':'<div class="memory-grid">'+entries.map(([id,meta])=>{const matches=list.filter(m=>m.id===id);if(!matches.length)return '<article class="panel memory-locked"><div class="lock-symbol">✧</div><h3>Recuerdo sin descubrir</h3><p class="muted">'+safe(memoryCategoryLabel(meta))+' · '+safe(PERSON[meta.route].name)+'</p></article>';return matches.map(m=>'<article class="panel memory-card">'+memoryView(m)+'<h3>'+safe(m.title)+'</h3><p class="muted">'+safe(m.name)+' &amp; '+safe(PERSON[m.route].name)+'</p>'+(m.place?'<p class="muted">'+safe(m.place)+'</p>':'')+'<button class="btn ghost small" data-memory="'+stored.indexOf(m)+'">Descargar recuerdo</button></article>').join("")}).join("")+'</div>')+(pages>1?'<div class="heroactions"><button class="btn ghost" data-gallery-page="-1" '+(galleryPage===0?'disabled':'')+'>Anterior</button><span>Página '+(galleryPage+1)+' de '+pages+'</span><button class="btn ghost" data-gallery-page="1" '+(galleryPage===pages-1?'disabled':'')+'>Siguiente</button></div>':'')+'<div class="heroactions"><button class="btn primary" data-act="back">Volver</button></div></main>'}
-async function downloadMemory(index){const m=getMemoryList()[index];if(!m||!CG_ROUTES[m.route])return;try{const url=await memoryArt(m),a=document.createElement("a");a.download="Resonancia_"+m.route+"_cap"+(m.chapter+1)+"_"+memoryCategory(MOMENTS[m.id])+".jpg";a.href=url;a.click()}catch{notify("No se pudo generar el recuerdo. Probá nuevamente.")}}
+async function downloadMemory(index){const m=getMemoryList()[index];if(!m||!CG_ROUTES[m.route])return;try{const url=await memoryArt(m),a=document.createElement("a");a.download="Resonancia_"+m.route+"_cap"+(m.chapter+1)+"_"+memoryCategory(MOMENTS[m.id])+".png";a.href=url;document.body.append(a);a.click();a.remove()}catch{notify("No se pudo generar el recuerdo. Probá nuevamente.")}}
 
 const CHAPTER_MEMORY_KINDS={friend:"chapter_friend",romance:"chapter_romance"};
 function chapterMemoryId(ch,kind,route){return "chapter_"+kind+"_"+ch+"_"+route}

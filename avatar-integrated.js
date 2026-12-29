@@ -145,14 +145,15 @@ function portraitTone(face,style,color){
    p[j]=rr;p[j+1]=gg;p[j+2]=bb;
    // Keep the original chin, then only skin inside the neck. Never retain
    // cream cloth, gold piping or the old ruffled collar under a new outfit.
-   const hd=W>=600,edge=(hd?.542:.598)+neckOffset*.65,neckMax=(hd?.625:.676)+neckOffset;
+   const hd=W>=600,center=clamp(1-Math.abs(x-.5)/.18,0,1);
+   // Follow a curved jaw instead of masking on a horizontal line through the chin.
+   const edge=(hd?.54:.59)+.038*center+neckOffset*.32,neckMax=(hd?.625:.676)+neckOffset;
    let hkeep=1;
    if(y>edge){
-    const center=1-Math.min(1,Math.abs(x-.5)/.125);
-    const limit=edge+.021+.035*center;
-    const chroma=clamp((r-g-21)/13,0,1)*clamp((r-b-29)/16,0,1);
-    const neck=chroma*clamp((limit-y)/.010,0,1)*clamp((.119-Math.abs(x-.5))/.014,0,1);
-    const band=clamp((edge+.012-y)/.012,0,1)*clamp((r-g-7)/14,0,1);
+    const limit=Math.min(neckMax,edge+.038);
+    const chroma=clamp((r-g-10)/12,0,1)*clamp((r-b-20)/14,0,1);
+    const neck=chroma*clamp((limit-y)/.015,0,1)*clamp((.131-Math.abs(x-.5))/.018,0,1);
+    const band=clamp((edge+.017-y)/.017,0,1)*Math.max(chroma,hm);
     hkeep=Math.max(hm,neck,band);
     if(y>neckMax)hkeep=hm;
     // Exclude old garment-edge chroma and detached strands at the lower
