@@ -48,6 +48,9 @@ const SaveSystem = (() => {
     for(const k of ["trust","clues","risk","caution",...Object.keys(ROUTES)]){const v=score(s[k]);ensure(v!==null);out[k]=v}
     for(const e of s.log??[]){ensure(object(e)&&str(e.speaker,200)&&str(e.text,10000));out.log.push({speaker:e.speaker,text:e.text})}
     if(s.wallet!==undefined){ensure(object(s.wallet)&&int(s.wallet.balance,0,10000000));out.wallet={balance:s.wallet.balance,owned:unique(s.wallet.owned,i=>int(i,0,WARDROBE.length-1),WARDROBE.length),claims:unique(s.wallet.claims,k=>typeof k==="string"&&/^(daily_\d{4}-\d{2}-\d{2}|[a-z]+_\d{4})$/.test(k),10000)};ensure(out.wallet.owned.includes(out.outfit))}
+    out.chapterStarted=s.chapterStarted===undefined?-1:s.chapterStarted;ensure(int(out.chapterStarted,-1,TOTAL_CHAPTERS-1));
+    out.sceneOutfits={};ensure(object(s.sceneOutfits??{})&&Object.keys(s.sceneOutfits??{}).length<=3000);
+    for(const [id,v] of Object.entries(s.sceneOutfits??{})){ensure(own(STORY,id)&&object(v)&&own(PERSON,v.actor)&&int(v.outfit,0,WARDROBE.length-1)&&int(v.kind,0,2));out.sceneOutfits[id]={actor:v.actor,outfit:v.outfit,kind:v.kind}}
     if(s.chapterMerit!==undefined){ensure(int(s.chapterMerit,0,100000));out.chapterMerit=s.chapterMerit}if(s.met!==undefined)out.met=unique(s.met,id=>own(PERSON,id),Object.keys(PERSON).length);
     const c=campus(s.campus);if(c!==undefined)out.campus=c;
     if(s.correspondence!==undefined){ensure(object(s.correspondence));out.correspondence={};for(const [k,v] of Object.entries(s.correspondence)){ensure(own(JOURNAL_LETTERS,k)&&int(v,0,1));out.correspondence[k]=v}}
