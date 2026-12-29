@@ -15,6 +15,7 @@ for(const [id,r] of Object.entries(ROUTES)){
  }
 }
 ENDINGS.final200_nexum={name:"La novena constelación",type:"Final de Nexum",text:"El legado de los nueve Pilares se preserva mediante un archivo abierto, con consentimiento y participación de quienes lo vivieron. Tu historia deja un espacio para quienes llegarán mañana."};
+ENDINGS.final200_consequence={name:"Las huellas del eco",type:"Final de consecuencias",text:"El archivo 082 sale a la luz, pero las decisiones impulsivas dejaron grietas en la confianza del grupo. Tu compañero necesita distancia para reparar lo ocurrido. La verdad sigue siendo importante; también lo es aprender a proteger a quienes confiaron en vos. El semestre termina con una oportunidad de reconstruir, no con una promesa romántica."};
 ENDINGS.final200_independent={name:"Mi propia Resonancia",type:"Final independiente",text:"Elegís tus propios proyectos y conservás los vínculos que te hacen bien. Por fin el horizonte no está escrito por nadie más."};
 TOTAL_ENDINGS=Object.keys(ENDINGS).length;
 function canContinueFinalArc(){return !!state&&FINAL_OLD_ENDINGS.has(state.node)&&!!ROUTES[state.route]}
