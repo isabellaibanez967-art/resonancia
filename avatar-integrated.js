@@ -3,12 +3,15 @@
 const integratedFallback=modularAvatarTile;
 const integratedCache=new Map();
 const integratedRawCache=new Map();
+const HD_AVATAR_STYLES=new Map([[0,0],[1,1],[4,2],[5,3]]);
+const HD_AVATAR_SHEETS=["assets/real/hd-avatar-fem.webp","assets/real/hd-avatar-masc.webp"];
 function integratedPortrait(face,style){
  const gender=face===0||face===2?0:1,atlas=gender*2+Math.floor(style/16),cell=style%16,key=atlas+":"+cell;
  if(!integratedRawCache.has(key)){
-  const src=globalThis.RESONANCIA_PORTRAITS?.[atlas];
+  const hd=HD_AVATAR_STYLES.get(style),src=globalThis.RESONANCIA_PORTRAITS?.[atlas];
   if(!src)throw Error("Missing illustrated portrait atlas");
-  const task=loadPhoto(src).then(im=>cropPhoto(im,cell,4,4));
+  const legacy=()=>loadPhoto(src).then(im=>cropPhoto(im,cell,4,4));
+  const task=hd===undefined?legacy():loadPhoto(HD_AVATAR_SHEETS[gender]).then(im=>cropPhoto(im,hd,2,2)).catch(legacy);
   integratedRawCache.set(key,task);task.catch(()=>integratedRawCache.delete(key));
  }
  return integratedRawCache.get(key);
@@ -68,9 +71,9 @@ function portraitTone(face,style,color){
    lp[j]=rr;lp[j+1]=gg;lp[j+2]=bb;lp[j+3]=Math.round(alpha*hm);
   }
   wg.putImageData(pixels,0,0);hg.putImageData(headPixels,0,0);lg.putImageData(locksPixels,0,0);
-  return {whole,head,locks};
+  return {whole,head,locks,hd:W>=600};
  });
- if(integratedCache.size>=48)integratedCache.delete(integratedCache.keys().next().value);
+ if(integratedCache.size>=28)integratedCache.delete(integratedCache.keys().next().value);
  integratedCache.set(key,task);task.catch(()=>integratedCache.delete(key));return task;
 }
 function integratedNeck(g,portrait,fit,N){
@@ -82,11 +85,12 @@ function integratedNeck(g,portrait,fit,N){
 }
 modularAvatarTile=async function(look,outfit,hair){
  try{
-  const {face,style}=modularParts(look),p=await portraitTone(face,style,hair),N=540,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+  const {face,style}=modularParts(look),p=await portraitTone(face,style,hair),N=p.hd?820:640,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   if(+outfit===0){g.drawImage(p.whole,0,0,N,N);return c;}
   const fit=FACE_FIT[face],{image:cloth,bounds:cb}=await fittedGarmentLayer(+outfit);
   integratedNeck(g,p.head,fit,N);g.drawImage(p.head,0,0,N,N);
-  const width=fit.width*N,scale=width/cb[2],height=cb[3]*scale,top=Math.max(.605,fit.top-(HIGH_COLLARS.has(+outfit)?.02:0))*N;
+  const high=HIGH_COLLARS.has(+outfit),width=fit.width*N,scale=width/cb[2],height=cb[3]*scale,top=clamp(fit.top-(high?.020:0)+(p.hd?.003:0),.575,.625)*N;
+  // Garment registration uses the actual alpha bounds and neckline. Long hair is reapplied in front.
   g.drawImage(cloth,...cb,(N-width)/2,top,width,height);
   // Repaint only long locks that are drawn naturally across the shoulders.
   g.save();g.beginPath();g.rect(0,top,N,N-top);g.clip();g.drawImage(p.locks,0,0,N,N);g.restore();
