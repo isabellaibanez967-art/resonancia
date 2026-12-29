@@ -72,7 +72,11 @@ function frontHairDepth(face,style,hd,x,y){
   case 28:left=true;right=!fem;lo=.19;hi=.43;break;
   default:return 0;
  }
- // The actual hair mask and garment alpha define the final silhouette.\n // Use a broad feathered side rather than cutting a strand at a fixed x coordinate.\n const feather=.035,band=t=>clamp((t-Math.max(.035,lo-.10))/feather,0,1)*clamp((Math.min(.48,hi+.05)-t)/feather,0,1);\n const start=hd?.493:.56;\n return Math.max(left?band(x):0,right?band(1-x):0)*clamp((y-start)/.025,0,1);
+ // The actual hair mask and garment alpha define the final silhouette.
+ // Use a broad feathered side rather than cutting a strand at a fixed x coordinate.
+ const feather=.035,band=t=>clamp((t-Math.max(.035,lo-.10))/feather,0,1)*clamp((Math.min(.48,hi+.05)-t)/feather,0,1);
+ const start=hd?.493:.56;
+ return Math.max(left?band(x):0,right?band(1-x):0)*clamp((y-start)/.025,0,1);
 }
 // Register the neckline to actual painted skin in the source, not to a single
 // neckline coordinate for every hairstyle. Robust median keeps side strands out.
@@ -147,8 +151,18 @@ const NATURAL_NECK_DEPTH=[
 const NATURAL_NECK_V=new Set([0,3,4,6,7,9,11,12,13,14,15,18,19,20,22,23,24,25,29,32,33,36,37,39,40,46,49,50,53,56,57,58,59]);
 const NATURAL_GARMENTS=new Map();
 const PAINTED_CLOTHES={clothes:"assets/real/clothes-painted.webp",extraClothes:"assets/real/clothes-extra-painted.webp",femClothes:"assets/real/clothes-fem-painted.webp"};
+const HD_GARMENT_GROUPS=[["shared",[1,2,4,5]],["masc",[3,7,14,20]],["fem",[13,26,41,46]]];
 function paintedGarmentSource(kind,slot){
- return loadPhoto(PAINTED_CLOTHES[kind]).then(im=>({raw:cropPhoto(im,slot,4,5),painted:true})).catch(()=>modularLayer(kind,slot,4,5).then(raw=>({raw,painted:false})));
+ const source=(kind==="femClothes"?40:kind==="extraClothes"?20:0)+slot;
+ const original=()=>loadPhoto(PAINTED_CLOTHES[kind]).then(im=>({raw:cropPhoto(im,slot,4,5),painted:true})).catch(()=>modularLayer(kind,slot,4,5).then(raw=>({raw,painted:false})));
+ const group=HD_GARMENT_GROUPS.find(([,ids])=>ids.includes(source));
+ if(!group)return original();
+ return loadPhoto("assets/real/clothes-hd-"+group[0]+".webp").then(im=>{
+  if(im.width<1200||im.height<800)throw Error("Invalid HD garment atlas");
+  const raw=cropPhoto(im,group[1].indexOf(source),2,2);
+  const g=raw.getContext("2d"),a=g.getImageData(0,0,1,1).data[3];if(a>90)throw Error("Invalid transparent sprite");
+  return {raw,painted:true};
+ }).catch(original);
 }
 function revealPaintedCollar(c){
  const g=c.getContext("2d"),w=c.width,h=c.height,im=g.getImageData(0,0,w,h),d=im.data,depth=[];
