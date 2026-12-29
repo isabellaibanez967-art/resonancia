@@ -23,8 +23,8 @@ function modularColorHair(canvas,hair){
   // Recolour the separated alpha layer, not a mask estimated from a photograph.
   // Shadows and bright strands retain contrast; fantasy pastels are not forced to black.
   // Keep the darkest roots shaded and individual strands visible, even for pastel colours.
-  const value=Math.pow(lum,.88),shadow=.24+1.23*value;
-  const highlight=Math.pow(Math.max(0,(lum-.34)/.66),1.45)*.30;
+  const value=Math.pow(lum,1.20),shadow=.15+1.43*value;
+  const highlight=Math.pow(Math.max(0,(lum-.35)/.65),1.65)*.32;
   for(let k=0;k<3;k++)p[i+k]=Math.round(clamp(rgb[k]*shadow*(1-highlight)+255*highlight,0,255));
  }
  ctx.putImageData(im,0,0);return out;
@@ -109,10 +109,39 @@ function retainedFace(g,base,fit,N){
 /* Each hairstyle has its own face-opening landmark. Register that point
    to the illustrated eye line, rather than blindly positioning the entire
    tile. The crown and lengths are adjusted independently. */
-const HAIR_EYE_LINE=[.45,.45,.45,.45,.45,.52,.50,.48,.45,.45,.45,.45,.54,.53,.52,.45,.51,.57,.62,.59,.60,.56,.65,.45,.52,.52,.49,.55,.55,.61,.42,.46];
-const HAIR_WIDTH=[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1.03,1.12,1.04,1,1.01,1.06,1,1,1,1,1,1,1.04,1,1];
+const HAIR_EYE_LINE=[.45,.45,.45,.48,.45,.52,.50,.48,.45,.45,.45,.47,.54,.53,.52,.49,.51,.57,.62,.59,.62,.56,.65,.45,.52,.52,.49,.55,.55,.63,.42,.46];
+const HAIR_WIDTH=[.96,.97,.99,.96,.96,.95,.97,.96,.94,.96,.96,.96,.94,.96,.94,.96,.96,.96,1.03,.97,.92,.93,.98,.92,.95,.93,.94,.92,.92,.98,.92,.94];
 const HAIR_SHIFT=[0,0,0,0,0,0,0,0,-.012,-.01,-.005,0,-.01,-.012,0,0,0,-.015,-.018,-.04,-.012,-.035,-.014,-.015,-.01,-.012,-.015,-.012,-.02,-.02,-.015,-.012];
 const LONG_HAIR=new Set([0,1,2,3,8,9,10,11,15,18]);
+const BACK_HAIR=new Set([0,1,8,9,13,14,15,18,19,24,25,28]);
+function rearHairFromFront(front,N){
+ const c=makeCanvas(N,N),g=c.getContext("2d");
+ const src=front.getContext("2d").getImageData(0,0,N,N).data;
+ const back=g.createImageData(N,N),d=back.data;
+ // Extend the inner strands inward behind ears, not across the outer silhouette.
+ // The original portrait covers this darker rear layer.
+ for(let y=Math.round(.20*N);y<Math.round(.74*N);y++){
+  const taper=Math.min(1,(y/N-.20)/.06,(.74-y/N)/.09);
+  const maxStep=Math.round(.095*N*taper);
+  for(const side of [-1,1]){
+   const centre=Math.round(.5*N),edge=Math.round((.5+side*.27)*N);
+   let inner=-1;
+   for(let x=centre+side*Math.round(.13*N);side*(edge-x)>=0;x+=side){
+    if(src[(y*N+x)*4+3]>180){inner=x;break}
+   }
+   if(inner<0)continue;
+   for(let k=0;k<maxStep;k++){
+    const x=inner-side*k;if(x<0||x>=N)continue;
+    const i=(y*N+x)*4,j=(y*N+Math.max(0,Math.min(N-1,inner+side*Math.round(k*.35))))*4;
+    if(src[i+3]>180)continue;
+    const sample=src[j+3]>90?j:(y*N+inner)*4;
+    for(let q=0;q<3;q++)d[i+q]=Math.round(src[sample+q]*.69);
+    d[i+3]=Math.round(255*Math.min(1,(maxStep-k)/Math.max(1,N*.018)));
+   }
+  }
+ }
+ g.putImageData(back,0,0);return c;
+}
 function drawFittedHair(g,layer,face,style,N){
  const w=layer.width,h=layer.height,anchor=HAIR_EYE_LINE[style]??.48;
  const sx=HAIR_WIDTH[style]*(face===1||face===3?1.018:1);
@@ -132,6 +161,8 @@ function drawFittedHair(g,layer,face,style,N){
 async function modularAvatarTile(look,outfit,hair){
  const {face,style}=modularParts(look),base=await modularLayer("base",face,2,2),hairLayer=await modularHairLayer(style,hair);
  const N=540,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+ const frontHair=makeCanvas(N,N);drawFittedHair(frontHair.getContext("2d"),hairLayer,face,style,N);
+ if(BACK_HAIR.has(style))g.drawImage(rearHairFromFront(frontHair,N),0,0);
  if(+outfit===0){g.drawImage(base,0,0,N,N)}else{
   const fit=FACE_FIT[face];const {image:cloth,bounds:cb}=await fittedGarmentLayer(+outfit);
   retainedFace(g,base,fit,N);
@@ -140,6 +171,9 @@ async function modularAvatarTile(look,outfit,hair){
   const width=fit.width*N,scale=width/cb[2],height=cb[3]*scale,top=(fit.top-(HIGH_COLLARS.has(+outfit)?.035:0))*N;
   g.drawImage(cloth,...cb,(N-width)/2,top,width,height);
  }
- drawFittedHair(g,hairLayer,face,style,N);
+ const shadow=makeCanvas(N,N),sh=shadow.getContext("2d");
+ sh.drawImage(frontHair,0,2);sh.globalCompositeOperation="source-in";sh.fillStyle="rgba(43,22,31,.24)";sh.fillRect(0,0,N,N);
+ g.save();g.globalCompositeOperation="source-atop";g.drawImage(shadow,0,0);g.restore();
+ g.drawImage(frontHair,0,0);
  return c;
 }
