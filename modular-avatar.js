@@ -74,12 +74,13 @@ const HIGH_COLLARS=new Set([5,17,24,26,27,31,33,35,39,41,42,43,44,46,48,52,54,55
 const fittedGarmentCache=new Map();
 function fittedGarmentLayer(outfit){
  if(!fittedGarmentCache.has(outfit)){
-  const slot=outfit%20;
-  const kind=outfit>=40?"femClothes":outfit>=20?"extraClothes":"clothes";
+  const special=outfit>=60,source=special?(outfit%2?48:36):outfit,slot=source%20;
+  const kind=source>=40?"femClothes":source>=20?"extraClothes":"clothes";
   const task=modularLayer(kind,slot,4,5).then(raw=>{
    const c=makeCanvas(raw.width,raw.height),g=c.getContext("2d");g.drawImage(raw,0,0);
    const bounds=layerBounds(raw),[bx,by,bw,bh]=bounds;
-   const opening=(outfit>=40?FEM_NECK_CUTS[slot]:outfit>=20?EXTRA_NECK_CUTS[slot]:NECK_CUTS[outfit])||[.394,.610,.44,"round"];
+   if(special){const tones=[[42,71,122],[88,45,119],[25,110,107]],rgb=tones[Math.floor((outfit-60)/2)]||tones[0],im=g.getImageData(0,0,c.width,c.height),p=im.data;for(let i=0;i<p.length;i+=4){if(p[i+3]<15)continue;const r=p[i],v=p[i+1],b=p[i+2],lum=(r*.213+v*.715+b*.072)/255;if(lum>.72&&Math.max(r,v,b)-Math.min(r,v,b)<45)continue;const factor=.22+1.6*lum,highlight=Math.max(0,(lum-.45)/.55)*.50;for(let k=0;k<3;k++)p[i+k]=Math.round(clamp(rgb[k]*factor*(1-highlight)+255*highlight,0,255));}g.putImageData(im,0,0);}
+   const opening=(source>=40?FEM_NECK_CUTS[slot]:source>=20?EXTRA_NECK_CUTS[slot]:NECK_CUTS[source])||[.394,.610,.44,"round"];
    const [left,right,depth,shape]=opening,w=c.width,h=c.height;
    // Erase the hollow interior but keep the lapel, seam, and collar border.
    const y0=Math.max(0,by-4),ytop=by+Math.max(2,h*.018),bottom=Math.max(ytop+3,h*depth);
