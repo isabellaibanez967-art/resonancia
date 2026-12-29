@@ -10,7 +10,7 @@ function modularLabel(look){if(!isModularLook(look))return LOOKS[look];const {fa
 const modularLayers=new Map(),modularColorCache=new Map();
 function modularLayer(kind,cell,cols,rows){
  const key=kind+":"+cell;
- if(!modularLayers.has(key)){const src=MODULAR_ASSETS[kind];const task=loadPhoto(src).then(im=>{const c=cropPhoto(im,cell,cols,rows);if(kind!=="base"){const g=c.getContext("2d");g.clearRect(0,0,c.width,kind==="extraHair"?Math.ceil(c.height*(cell===14?.108:.025)):2);g.clearRect(0,0,2,c.height);g.clearRect(c.width-2,0,2,c.height);g.clearRect(0,c.height-2,c.width,2)}return c});modularLayers.set(key,task);task.catch(()=>modularLayers.delete(key));}
+ if(!modularLayers.has(key)){const src=MODULAR_ASSETS[kind];const task=loadPhoto(src).then(im=>{const c=cropPhoto(im,cell,cols,rows);if(kind!=="base"){const g=c.getContext("2d");g.clearRect(0,0,c.width,2);g.clearRect(0,0,2,c.height);g.clearRect(c.width-2,0,2,c.height);g.clearRect(0,c.height-2,c.width,2)}return c});modularLayers.set(key,task);task.catch(()=>modularLayers.delete(key));}
  return modularLayers.get(key);
 }
 function modularColorHair(canvas,hair){
@@ -109,9 +109,10 @@ function retainedFace(g,base,fit,N){
 /* Each hairstyle has its own face-opening landmark. Register that point
    to the illustrated eye line, rather than blindly positioning the entire
    tile. The crown and lengths are adjusted independently. */
-const HAIR_EYE_LINE=[.45,.45,.45,.48,.45,.52,.50,.48,.45,.45,.45,.47,.54,.53,.52,.49,.51,.57,.62,.59,.62,.56,.65,.45,.52,.52,.49,.55,.55,.63,.42,.46];
-const HAIR_WIDTH=[.96,.97,.99,.96,.96,.95,.97,.96,.94,.96,.96,.96,.94,.96,.94,.96,.96,.96,1.03,.97,.92,.93,.98,.92,.95,.93,.94,.92,.92,.98,.92,.94];
-const HAIR_SHIFT=[0,0,0,0,0,0,0,0,-.012,-.01,-.005,0,-.01,-.012,0,0,0,-.015,-.018,-.04,-.012,-.035,-.014,-.015,-.01,-.012,-.015,-.012,-.02,-.02,-.015,-.012];
+const HAIR_EYE_LINE=[.48,.47,.49,.48,.59,.62,.62,.62,.45,.41,.41,.42,.50,.46,.45,.43,.65,.64,.52,.62,.65,.64,.68,.57,.57,.63,.68,.64,.65,.65,.44,.63];
+const HAIR_WIDTH=[.96,.98,1.02,.99,.98,.98,1.00,.98,.98,1.06,1.06,1.02,1.00,1.00,1.06,1.02,1.00,.98,1.00,.98,.94,.95,1.00,.94,.94,.96,.98,.96,.98,.98,.94,.98];
+const HAIR_SHIFT=[-.043,-.008,-.008,-.01,-.02,-.02,-.01,-.012,-.032,0,.005,.005,-.008,-.008,.004,0,-.02,-.008,-.005,-.024,-.02,-.045,-.043,-.035,-.012,-.025,-.01,-.025,-.02,-.025,-.032,-.028];
+const SHORT_HAIR=new Set([4,5,7,13,14,17,19,20,21,22,23,25,26,27,28,29,30,31]);
 const LONG_HAIR=new Set([0,1,2,3,8,9,10,11,15,18]);
 const BACK_HAIR=new Set([0,1,8,9,13,14,15,18,19,24,25,28]);
 function rearHairFromFront(front,N){
@@ -149,19 +150,27 @@ function drawFittedHair(g,layer,face,style,N){
  // Every base has eye centers close to the same y, but the two broader faces
  // require a slightly higher registration. The source crown keeps its room.
  const eye=[.394,.380,.381,.379][face]*N;
- const top=(style===6||style===16?-.015:.006)*N;
+ const top=(style===6||style===16?-.018:SHORT_HAIR.has(style)?-.018:.018)*N;
  const split=Math.round(anchor*h),topHeight=eye-top;
  g.drawImage(layer,0,0,w,split,left,top,N*sx,topHeight);
  // Avoid visibly chopped long locks by letting their ends reach the frame.
  // Short-haired sideburns keep the original proportion below the eye.
- const lower=LONG_HAIR.has(style)?(1.015*N-eye):((1-anchor)*1.01*N);
+ const lower=LONG_HAIR.has(style)?(1.015*N-eye):((1-anchor)*.79*N);
  g.drawImage(layer,0,split,w,h-split,left,eye,N*sx,lower);
 }
 
 async function modularAvatarTile(look,outfit,hair){
  const {face,style}=modularParts(look),base=await modularLayer("base",face,2,2),hairLayer=await modularHairLayer(style,hair);
  const N=540,c=makeCanvas(N,N),g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
- const frontHair=makeCanvas(N,N);drawFittedHair(frontHair.getContext("2d"),hairLayer,face,style,N);
+ let frontHair=makeCanvas(N,N);drawFittedHair(frontHair.getContext("2d"),hairLayer,face,style,N);
+ // Match the approved illustration's controlled volume: compress only the outer
+ // masses, not the forehead opening or the face itself.
+ if(SHORT_HAIR.has(style)){
+  const raw=frontHair;frontHair=makeCanvas(N,N);const fg=frontHair.getContext("2d"),a=Math.round(.33*N),b=Math.round(.67*N),outer=.76;
+  fg.drawImage(raw,0,0,a,N,a*(1-outer),0,a*outer,N);
+  fg.drawImage(raw,a,0,b-a,N,a,0,b-a,N);
+  fg.drawImage(raw,b,0,N-b,N,b,0,(N-b)*outer,N);
+ }
  if(BACK_HAIR.has(style))g.drawImage(rearHairFromFront(frontHair,N),0,0);
  if(+outfit===0){g.drawImage(base,0,0,N,N)}else{
   const fit=FACE_FIT[face];const {image:cloth,bounds:cb}=await fittedGarmentLayer(+outfit);
