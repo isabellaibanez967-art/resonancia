@@ -119,8 +119,8 @@ function loadMemoryPreview(img){
 }
 function scheduleMemoryArt(){
  if(memoryArtPending)return;memoryArtPending=true;queueMicrotask(()=>{memoryArtPending=false;
-  if("IntersectionObserver" in window&&!memoryArtObserver)memoryArtObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){memoryArtObserver.unobserve(entry.target);loadMemoryPreview(entry.target)}},{rootMargin:"150px"});
-  for(const img of document.querySelectorAll("img[data-memory-art]:not([data-art-busy])")){if(memoryArtObserver)memoryArtObserver.observe(img);else loadMemoryPreview(img)}
+  if("IntersectionObserver" in window&&!memoryArtObserver)memoryArtObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){memoryArtObserver.unobserve(entry.target);const img=entry.target.querySelector("img[data-memory-art]");if(img)loadMemoryPreview(img)}},{rootMargin:"150px"});
+  for(const img of document.querySelectorAll("img[data-memory-art]:not([data-art-busy])")){if(memoryArtObserver&&img.parentElement)memoryArtObserver.observe(img.parentElement);else loadMemoryPreview(img)}
  });
 }
 const memoryView=m=>{
