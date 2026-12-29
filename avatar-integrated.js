@@ -72,9 +72,7 @@ function frontHairDepth(face,style,hd,x,y){
   case 28:left=true;right=!fem;lo=.19;hi=.43;break;
   default:return 0;
  }
- const feather=.023,band=t=>clamp((t-lo)/feather,0,1)*clamp((hi-t)/feather,0,1);
- const start=hd?.535:.60;
- return Math.max(left?band(x):0,right?band(1-x):0)*clamp((y-start)/.05,0,1);
+ // The actual hair mask and garment alpha define the final silhouette.\n // Use a broad feathered side rather than cutting a strand at a fixed x coordinate.\n const feather=.035,band=t=>clamp((t-Math.max(.035,lo-.10))/feather,0,1)*clamp((Math.min(.48,hi+.05)-t)/feather,0,1);\n const start=hd?.493:.56;\n return Math.max(left?band(x):0,right?band(1-x):0)*clamp((y-start)/.025,0,1);
 }
 // Register the neckline to actual painted skin in the source, not to a single
 // neckline coordinate for every hairstyle. Robust median keeps side strands out.
@@ -119,7 +117,7 @@ function portraitTone(face,style,color){
     const limit=edge+.021+.035*center;
     const chroma=clamp((r-g-21)/13,0,1)*clamp((r-b-29)/16,0,1);
     const neck=chroma*clamp((limit-y)/.010,0,1)*clamp((.119-Math.abs(x-.5))/.014,0,1);
-    const band=clamp((edge+.012-y)/.012,0,1);
+    const band=clamp((edge+.012-y)/.012,0,1)*clamp((r-g-7)/14,0,1);
     hkeep=Math.max(hm,neck,band);
     if(y>neckMax)hkeep=hm;
     // Exclude old garment-edge chroma and detached strands at the lower
